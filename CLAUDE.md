@@ -30,7 +30,7 @@ Sem build e sem dependências: HTML, CSS e JavaScript puros, pra publicar direto
 | `styles.css` | Todo o estilo, seguindo o guia visual. Inclui as animações (entrada das telas, Tono respirando, pop-up de evolução) |
 | `licoes.js` | A trilha: unidades e aulas (notas, dedos, acordes, durações). O formato dos passos está explicado no topo do arquivo |
 | `app.js` | Tudo num IIFE: dados, datas, MIDI, som do teclado da tela, contagem de tempo, streak, telas, lições (modo espera), folhas, backup, gestos |
-| `sw.js` | Service worker: rede primeiro, cache quando sem internet. Ao mudar arquivos, subir a versão em `CACHE` |
+| `sw.js` | Service worker: rede primeiro (sempre conferindo com o servidor, por causa do cache de 10 min do GitHub Pages), cache quando sem internet. Ao mudar arquivos, subir a versão em `CACHE` |
 | `manifest.webmanifest` | Nome, ícones, cores, modo standalone |
 | `tono/0.svg` a `tono/4.svg` | As 5 fases do Tono (gerados a partir do desenho aprovado; não editar à mão sem conferir o visual) |
 | `icons/` | Ícones do app (192, 512, maskable, apple-touch) |
