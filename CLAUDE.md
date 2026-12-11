@@ -36,6 +36,7 @@ Sem build e sem dependências: HTML, CSS e JavaScript puros, pra publicar direto
 | `icons/` | Ícones do app (192, 512, maskable, apple-touch) |
 | `docs/design/` | Imagens das telas aprovadas: usar como referência ao construir as próximas |
 | `docs/historia.md` | Roteiro dos capítulos da história depois do dia 100 |
+| `docs/roadmap.md` | O que já foi feito, o que falta e em que ordem. Atualizar ao terminar cada parte |
 
 Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 dias tocados, `chordy.evoluir(2)` mostra o pop-up da fase 2, `chordy.aulas(5)` marca as 5 primeiras aulas como feitas, `chordy.dados` mostra os dados, `chordy.zerar()` apaga tudo. Dá pra simular o teclado trocando `navigator.requestMIDIAccess` por um falso (ver o teste com Playwright no histórico).
 
@@ -121,9 +122,4 @@ O app não traz melodias de músicas com direitos autorais. As lições usam exe
 
 ## Próximos passos
 
-1. Estante com importação de MIDI e capa do álbum (o parser de MIDI do protótipo Piano com Claude serve; a lição tocando já aceita qualquer lista de passos).
-2. Progresso (os dados de lições, `hits` e `misses` já estão sendo salvos).
-3. Unidades 4 a 8 das lições: Ritmo precisa de um modo "no tempo" (com metrônomo), Leitura precisa mostrar a nota na pauta. Mão esquerda, Duas mãos e Tons já funcionam no modo espera, é só escrever as aulas em `licoes.js`.
-4. Animações caprichadas em todas as telas.
-5. Lembrete (notificação).
-6. Capítulos da história depois do dia 100.
+Ver `docs/roadmap.md` (o que foi feito, o que falta e em que ordem). Resumo: lições das unidades 4 a 8, Estante de músicas, Progresso, animações, lembrete e capítulos da história.
