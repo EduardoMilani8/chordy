@@ -99,8 +99,8 @@ Feitas na versão 1: Início (streak com Tono, semana em bolinhas, barra da meta
 Feitas na versão 2:
 
 - **Lições** (`licoes.png`): unidades em lista; a aberta mostra as aulas (feita, selecionada com play, bloqueada) e o botão "Começar"; futuras cinzas com cadeado. Tocar de novo na aula selecionada também começa. Trilha: 1 Primeiros passos, 2 Mão direita, 3 Acordes, 4 Ritmo, 5 Leitura, 6 Mão esquerda, 7 Duas mãos, 8 Tons e sustenidos. Unidades 1 a 3 têm aulas (16 no total); 4 a 8 aparecem como "Chega na próxima versão".
-- **Lição tocando** (`licao-tocando.png`): tela cheia sem a barra de baixo; X + barra de progresso; dica curta que some na primeira nota; card com a próxima nota (ou acorde) e o dedo; fila de 5; certas/erros/tempo; Ouvir e Recomeçar; teclado de 61 teclas que desliza sozinho pra região das próximas notas (tecla certa azul, a seguinte com faixa azul-clara embaixo, erro pisca vermelho). Botão voltar do Android fecha a lição.
-- **Fim da lição:** check azul com raios e notinhas caindo, "Lição feita!" (ou "Unidade completa!"), acerto/erros/tempo, "Novo recorde" quando melhora, Continuar e Repetir. Sem o Tono.
+- **Lição tocando** (`licao-tocando.png`): tela cheia sem a barra de baixo; X + barra de progresso; dica curta que some na primeira nota; card com a próxima nota (ou acorde) e o dedo; fila de 5; certas/erros/tempo; Ouvir e Recomeçar; teclado que desliza sozinho pra região das próximas notas (tecla certa azul, a seguinte com faixa azul-clara embaixo, erro pisca vermelho) e, em cima dele, o mapa das 61 teclas em miniatura com um quadro no pedaço visível, pra saber qual oitava é. Dó central marcado com um pontinho vermelho nos dois e escrito "Dó central" no card. Botão voltar do Android fecha a lição.
+- **Fim da lição:** check azul com raios e notinhas caindo, "Lição feita!" (ou "Unidade completa!"), acerto/erros/tempo, "Novo recorde" quando melhora, Continuar (abre direto a próxima aula da trilha; o X volta pra lista) e Repetir. Sem o Tono.
 
 Desenhadas e ainda por fazer (imagens em `docs/design/`):
 

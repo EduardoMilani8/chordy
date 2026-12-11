@@ -426,23 +426,33 @@ const XICON = '<svg class="xi" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18
 function kbHtml() {
   const kw = 100 / WHITES.length;
   let h = '';
-  WHITES.forEach((n, i) => { h += `<span class="w" data-n="${n}" style="left:${i * kw}%;width:${kw}%"><em></em></span>`; });
+  WHITES.forEach((n, i) => { h += `<span class="w${n === 60 ? ' mid' : ''}" data-n="${n}" style="left:${i * kw}%;width:${kw}%"><em></em></span>`; });
   for (let n = KLO; n <= KHI; n++) {
     if (isBlack(n)) h += `<span class="b" data-n="${n}" style="left:${(wIdx(n) + 1 - 0.31) * kw}%;width:${0.62 * kw}%"><em></em></span>`;
   }
   return h;
 }
+// O teclado inteiro em miniatura, em cima das teclas grandes: mostra onde fica a nota no teclado de verdade.
+function mapHtml() {
+  const kw = 100 / WHITES.length;
+  let h = '';
+  WHITES.forEach((n, i) => { h += `<span class="mw${n === 60 ? ' mid' : ''}" data-m="${n}" style="left:${i * kw}%;width:${kw}%"></span>`; });
+  for (let n = KLO; n <= KHI; n++) {
+    if (isBlack(n)) h += `<span class="mb" data-m="${n}" style="left:${(wIdx(n) + 1 - 0.3) * kw}%;width:${0.6 * kw}%"></span>`;
+  }
+  return h + `<span class="lwin" style="width:${VIS * kw}%"></span>`;
+}
 
-function openAula(a, again) {
+function openAula(a, mode) { // mode: 'again' (Recomeçar/Repetir) ou 'next' (Continuar)
   if (!a || !unlocked(a)) return;
   stopDemo();
   if (L) clearInterval(L.tick);
   audio();
   const u = TRILHA[a.u];
-  L = { a, steps: parseSteps(a.passos), idx: 0, got: new Set(), ok: 0, bad: 0, t0: 0, tick: 0, miss: false, demo: false, done: false, keys: {} };
+  L = { a, steps: parseSteps(a.passos), idx: 0, got: new Set(), ok: 0, bad: 0, t0: 0, tick: 0, miss: false, demo: false, done: false, keys: {}, map: {} };
   const box = $('#lesson');
   box.hidden = false;
-  box.className = 'lesson' + (again ? ' again' : '');
+  box.className = 'lesson' + (mode ? ' ' + mode : '');
   $('#app').classList.add('in-lesson');
   box.innerHTML = `
     <header class="ltop">
@@ -460,13 +470,14 @@ function openAula(a, again) {
       </div>
       <div class="lacts"><button class="btn ghost" data-act="louvir">${PLAY}<span>Ouvir</span></button><button class="btn ghost" data-act="lrestart">Recomeçar</button></div>
     </div>
-    <div class="lkb" id="lkb"><div class="ltrack">${kbHtml()}</div></div>`;
+    <div class="lkb" id="lkb"><div class="lmap" aria-hidden="true">${mapHtml()}</div><div class="lkeys"><div class="ltrack">${kbHtml()}</div></div></div>`;
   box.querySelectorAll('.ltrack [data-n]').forEach((k) => { L.keys[k.dataset.n] = k; });
+  box.querySelectorAll('.lmap [data-m]').forEach((k) => { L.map[k.dataset.m] = k; });
   kbOff = -1;
   renderStep();
   if (!(history.state && history.state.aula)) history.pushState({ aula: 1 }, '');
   wake();
-  if (!again && !connected) toast('Teclado desligado: dá pra tocar na tela');
+  if (!mode && !connected) toast('Teclado desligado: dá pra tocar na tela');
 }
 
 function closeAula(viaBack) {
@@ -491,6 +502,7 @@ function keyClass(n, c, on) {
   const k = L && L.keys[n]; if (!k) return;
   k.classList.toggle(c, on);
   k.firstChild.textContent = keyLabel(n);
+  if (c !== 'bad') L.map[n].classList.toggle(c, on);
 }
 function paintKeys(clear) {
   const s = clear ? null : L.steps[L.idx], nx = clear ? null : L.steps[L.idx + 1];
@@ -502,6 +514,8 @@ function paintKeys(clear) {
     k.classList.toggle('nx', !t && !L.a.quiz && !!nx && nx.n.includes(n));
     k.classList.toggle('on', held.has(n));
     k.firstChild.textContent = keyLabel(n);
+    L.map[n].classList.toggle('t', t);
+    L.map[n].classList.toggle('on', held.has(n));
   });
 }
 
@@ -518,11 +532,12 @@ function follow(list) {
   }
   if (kbOff >= 0 && a >= kbOff && b <= kbOff + VIS - 1) return;
   const W = WHITES.length, off = Math.max(0, Math.min(W - VIS, Math.round((a + b + 1) / 2 - VIS / 2)));
-  const tr = $('#lesson .ltrack');
+  const tr = $('#lesson .ltrack'), win = $('#lesson .lwin');
   const first = kbOff < 0;
-  if (first) tr.style.transition = 'none';
+  if (first) { tr.style.transition = 'none'; win.style.transition = 'none'; }
   tr.style.transform = `translateX(${(-off / W) * 100}%)`;
-  if (first) { void tr.offsetWidth; tr.style.transition = ''; }
+  win.style.left = (off / W) * 100 + '%';
+  if (first) { void tr.offsetWidth; tr.style.transition = ''; win.style.transition = ''; }
   kbOff = off;
 }
 
@@ -539,7 +554,7 @@ function renderStep() {
   const allF = s.f.every(Boolean);
   $('.lsub', box).textContent = L.a.quiz ? ' '
     : chord ? s.n.map(nm).join(' · ') + (allF ? ` · dedos ${s.f.join('-')}` : '')
-      : sci(s.n[0]) + (s.f[0] ? ` · dedo ${s.f[0]}` : '');
+      : (s.n[0] === 60 ? `${nm(60)} central` : sci(s.n[0])) + (s.f[0] ? ` · dedo ${s.f[0]}` : '');
   let q = '';
   for (let i = L.idx - 1; i <= L.idx + 3; i++) {
     const x = L.steps[i];
@@ -654,7 +669,7 @@ function showResult(r) {
       </div>
       ${r.rec ? '<span class="pill t" style="--d:1.5s">Novo recorde</span>' : ''}
       <div style="flex:1"></div>
-      <div class="racts t" style="--d:.9s"><button class="btn" data-act="lclose">Continuar</button><button class="btn ghost" data-act="lagain">Repetir</button></div>
+      <div class="racts t" style="--d:.9s"><button class="btn" data-act="lcont">Continuar</button><button class="btn ghost" data-act="lagain">Repetir</button></div>
     </div>`;
   const el = $('.racc', box), t0 = performance.now() + 750;
   const step = (now) => {
@@ -859,7 +874,11 @@ document.addEventListener('click', (e) => {
   else if (act === 'continuar') openAula(nextAula());
   else if (act === 'lclose') closeAula();
   else if (act === 'louvir') ouvir();
-  else if (act === 'lrestart' || act === 'lagain') { if (L) openAula(L.a, true); }
+  else if (act === 'lrestart' || act === 'lagain') { if (L) openAula(L.a, 'again'); }
+  else if (act === 'lcont') { // segue a trilha: abre a próxima aula direto
+    const nx = nextAula();
+    if (nx) { renderLicoes(); renderInicio(); openAula(nx, 'next'); } else closeAula();
+  }
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-act="import"]') && e.target.files[0]) importBackup(e.target.files[0]);

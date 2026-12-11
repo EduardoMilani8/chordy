@@ -159,6 +159,7 @@ button.card { text-align: left; cursor: pointer; width: 100%; }
 /* Lição tocando: tela cheia, sem a barra de baixo */
 .lesson { position: absolute; inset: 0; z-index: 15; background: var(--paper); display: flex; flex-direction: column; animation: slideup .35s cubic-bezier(.2,.8,.2,1) both; }
 .lesson.again { animation: fade .25s ease both; }
+.lesson.next { animation: nextin .35s cubic-bezier(.2,.8,.2,1) both; }
 .lesson.out { animation: slidedown .25s ease-in forwards; }
 .ltop { flex: none; height: calc(64px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0 6px; display: flex; align-items: center; gap: 8px; background: var(--white); border-bottom: 2px solid var(--ink); }
 .xi { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; display: block; margin: auto; }
@@ -195,8 +196,19 @@ button.card { text-align: left; cursor: pointer; width: 100%; }
 .lacts .play { width: 15px; height: 15px; fill: currentColor; }
 
 /* Teclado grande da lição: as 61 teclas, desliza sozinho pra região das próximas notas */
-.lkb { flex: none; position: relative; height: clamp(150px, 30vh, 230px); padding-bottom: env(safe-area-inset-bottom); border-top: 4px solid var(--red); background: var(--ink); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
-.ltrack { position: absolute; left: 0; top: 0; bottom: env(safe-area-inset-bottom); width: 360%; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.lkb { flex: none; position: relative; height: clamp(150px, 30vh, 230px); padding-bottom: env(safe-area-inset-bottom); border-top: 4px solid var(--red); background: var(--ink); display: flex; flex-direction: column; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lkeys { flex: 1; position: relative; overflow: hidden; }
+.ltrack { position: absolute; left: 0; top: 0; bottom: 0; width: 360%; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+/* mapa: o teclado inteiro em miniatura, como o painel em cima das teclas */
+.lmap { flex: none; position: relative; height: 20px; margin: 8px 12px 8px; }
+.lmap .mw { position: absolute; top: 0; bottom: 0; background: var(--white); border-right: 1px solid var(--ink); }
+.lmap .mb { position: absolute; top: 0; height: 58%; z-index: 1; background: var(--ink); }
+.lmap .on { background: #C9CEF5; }
+.lmap .t, .lmap .dm { background: var(--blue); }
+.lwin { position: absolute; top: -5px; bottom: -5px; z-index: 2; border: 2px solid #8C96E8; border-radius: 4px; pointer-events: none; transition: left .45s cubic-bezier(.2,.8,.2,1); }
+.mid::after { content: ''; position: absolute; left: 50%; border-radius: 50%; background: var(--red); }
+.lmap .mid::after { bottom: 3px; width: 4px; height: 4px; margin-left: -2px; }
+.ltrack .mid::after { top: 12px; width: 8px; height: 8px; margin-left: -4px; }
 .ltrack .w { position: absolute; top: 0; bottom: 0; background: var(--white); border-right: 1.5px solid var(--ink); box-shadow: inset 0 -8px 0 var(--off); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 16px; transition: background .1s, box-shadow .1s; }
 .ltrack .b { position: absolute; top: 0; height: 48%; z-index: 2; background: var(--ink); border-radius: 0 0 4px 4px; box-shadow: inset 0 -5px 0 #3A3E5C; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; transition: background .1s, box-shadow .1s; }
 .ltrack em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--muted); pointer-events: none; }
@@ -316,6 +328,7 @@ button.card { text-align: left; cursor: pointer; width: 100%; }
 @keyframes unlock { 40% { transform: scale(1.03); } }
 @keyframes slidedown { to { transform: translateY(100%); } }
 @keyframes dash { to { stroke-dashoffset: 0; } }
+@keyframes nextin { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
