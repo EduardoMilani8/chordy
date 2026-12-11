@@ -14,7 +14,16 @@ Funciona no Chrome do Android como app instalável (PWA), lendo o teclado (Casio
 - Tela de Notas: mostra a nota e o acorde que tu tá tocando. Também tem teclado na tela.
 - Dados salvos só no celular, com backup (exportar e importar um arquivo).
 
-Lições, estante de músicas e progresso chegam nas próximas versões.
+## Versão 2
+
+- Lições: trilha com 16 aulas em 3 unidades (Primeiros passos, Mão direita, Acordes), uma abrindo depois da outra.
+- Lição tocando no modo espera: a tecla certa acende no teclado da tela e a lição só anda quando tu toca a nota certa no teclado de verdade (ou na tela).
+- "Ouvir" toca o resto da aula no próprio teclado.
+- Fim da lição com acerto, erros, tempo e recorde.
+- Card "Continuar" no Início, direto pra próxima aula.
+- Tela fica acesa enquanto o teclado está ligado.
+
+Estante de músicas, progresso e as unidades 4 a 8 chegam nas próximas versões.
 
 ## Instalar no celular
 
@@ -28,8 +37,9 @@ Sem build: HTML, CSS e JavaScript puros.
 
 - `index.html`: estrutura das telas e da barra de teclas.
 - `styles.css`: estilo do guia visual (tinta, caneta azul, feltro vermelho).
-- `app.js`: MIDI, tempo, streak, telas e backup.
+- `licoes.js`: a trilha de lições (unidades, aulas e notas).
+- `app.js`: MIDI, tempo, streak, telas, lições e backup.
 - `sw.js` e `manifest.webmanifest`: o que faz virar app instalável e abrir sem internet.
 - `tono/0.svg` a `tono/4.svg`: as cinco fases do Tono.
 
-Pra testar no computador, no console: `chordy.simular(6)` cria 6 dias tocados, `chordy.evoluir(2)` mostra a animação da fase 2 e `chordy.zerar()` apaga tudo.
+Pra testar no computador, no console: `chordy.simular(6)` cria 6 dias tocados, `chordy.evoluir(2)` mostra a animação da fase 2, `chordy.aulas(5)` marca 5 aulas como feitas e `chordy.zerar()` apaga tudo.

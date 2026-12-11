@@ -28,7 +28,8 @@ Sem build e sem dependências: HTML, CSS e JavaScript puros, pra publicar direto
 | --- | --- |
 | `index.html` | Topo (logo + tecladinho de status), as 5 telas, barra de teclas e a camada de pop-ups |
 | `styles.css` | Todo o estilo, seguindo o guia visual. Inclui as animações (entrada das telas, Tono respirando, pop-up de evolução) |
-| `app.js` | Tudo num IIFE: dados, datas, MIDI, som do teclado da tela, contagem de tempo, streak, telas, folhas, backup, gestos |
+| `licoes.js` | A trilha: unidades e aulas (notas, dedos, acordes, durações). O formato dos passos está explicado no topo do arquivo |
+| `app.js` | Tudo num IIFE: dados, datas, MIDI, som do teclado da tela, contagem de tempo, streak, telas, lições (modo espera), folhas, backup, gestos |
 | `sw.js` | Service worker: rede primeiro, cache quando sem internet. Ao mudar arquivos, subir a versão em `CACHE` |
 | `manifest.webmanifest` | Nome, ícones, cores, modo standalone |
 | `tono/0.svg` a `tono/4.svg` | As 5 fases do Tono (gerados a partir do desenho aprovado; não editar à mão sem conferir o visual) |
@@ -36,7 +37,7 @@ Sem build e sem dependências: HTML, CSS e JavaScript puros, pra publicar direto
 | `docs/design/` | Imagens das telas aprovadas: usar como referência ao construir as próximas |
 | `docs/historia.md` | Roteiro dos capítulos da história depois do dia 100 |
 
-Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 dias tocados, `chordy.evoluir(2)` mostra o pop-up da fase 2, `chordy.dados` mostra os dados, `chordy.zerar()` apaga tudo. Dá pra simular o teclado trocando `navigator.requestMIDIAccess` por um falso (ver o teste com Playwright no histórico).
+Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 dias tocados, `chordy.evoluir(2)` mostra o pop-up da fase 2, `chordy.aulas(5)` marca as 5 primeiras aulas como feitas, `chordy.dados` mostra os dados, `chordy.zerar()` apaga tudo. Dá pra simular o teclado trocando `navigator.requestMIDIAccess` por um falso (ver o teste com Playwright no histórico).
 
 ### Dados (localStorage, chave `chordy-v1`)
 
@@ -50,10 +51,14 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
   "record": 23,
   "lastPhase": 1,
   "notes": 4210,
-  "seenConnect": true
+  "seenConnect": true,
+  "lessons": { "do-central": { "best": 92, "plays": 2, "done": "2026-12-11" } },
+  "hits": 120,
+  "misses": 9
 }
 ```
 
+- `lessons` usa o `id` da aula (em `licoes.js`) como chave: nunca trocar o id de uma aula publicada. `hits`/`misses` somam as notas certas e erradas de todas as lições (pro acerto do Progresso).
 - Datas sempre no **horário local** (`keyOf(new Date())`), nunca `toISOString`.
 - Ao mudar o formato, manter compatibilidade com o que já está salvo (o Eduardo já usa o app). Backup em Ajustes exporta/importa esse JSON.
 
@@ -72,6 +77,8 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
   - O corpo é **sempre azul**. Vermelho só nos detalhes. Traço "misto": contorno firme, sombra lisa com risquinhos e um tremido leve.
   - Ao subir de fase abre um pop-up com animação, por cima de qualquer tela; ao fechar, o Tono novo fica no lugar. Textos do pop-up: título + só os dias ("7 dias"), sem o nome da fase.
   - Depois do dia 100: capítulos da história (ver `docs/historia.md`). Ainda não implementados.
+- **Lições:** trilha em ordem; cada aula abre quando a anterior é feita (dá pra repetir as feitas). Modo espera: a tecla certa acende e a música só anda com a nota certa; acorde pode vir junto ou nota por nota. Terminar a aula conta como feita, com o melhor acerto salvo. Aula `quiz` esconde a tecla até o primeiro erro. "Ouvir" toca no próprio teclado (MIDI out) quando ele está ligado, senão no som do celular.
+- **Tela acesa:** enquanto o teclado está ligado ou numa lição (Wake Lock), pra tela não apagar no meio da prática.
 - **Onde o Tono aparece:** card da streak (tela inicial), folha da streak, pop-up de evolução, Progresso (só as fases já alcançadas). **Não** aparece na lição tocando nem na tela de conectar o teclado. Não colocar ele em tudo.
 - **Textos:** pouco texto. Se dá pra entender sem a frase, a frase sai. O Eduardo pediu várias vezes pra tirar frases de apoio.
 
@@ -87,12 +94,16 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
 
 ## Telas
 
-Feitas na versão 1: Início (streak com Tono, semana em bolinhas, barra da meta de hoje, Tocar livre, link pra Ajustes), folha da Streak (fase do Tono, atual/recorde, calendário do mês, congelamentos), Notas (nota/acorde ao vivo, teclado de 2 oitavas que segue o que é tocado, 3 notas), Conectar o teclado, Ajustes (meta, nomes Dó Ré Mi / C D E, backup), pop-up de evolução.
+Feitas na versão 1: Início (streak com Tono, semana em bolinhas, barra da meta de hoje, card escuro "Continuar" com a próxima aula (v2), Tocar livre, link pra Ajustes), folha da Streak (fase do Tono, atual/recorde, calendário do mês, congelamentos), Notas (nota/acorde ao vivo, teclado de 2 oitavas que segue o que é tocado, 3 notas), Conectar o teclado, Ajustes (meta, nomes Dó Ré Mi / C D E, backup), pop-up de evolução.
+
+Feitas na versão 2:
+
+- **Lições** (`licoes.png`): unidades em lista; a aberta mostra as aulas (feita, selecionada com play, bloqueada) e o botão "Começar"; futuras cinzas com cadeado. Tocar de novo na aula selecionada também começa. Trilha: 1 Primeiros passos, 2 Mão direita, 3 Acordes, 4 Ritmo, 5 Leitura, 6 Mão esquerda, 7 Duas mãos, 8 Tons e sustenidos. Unidades 1 a 3 têm aulas (16 no total); 4 a 8 aparecem como "Chega na próxima versão".
+- **Lição tocando** (`licao-tocando.png`): tela cheia sem a barra de baixo; X + barra de progresso; dica curta que some na primeira nota; card com a próxima nota (ou acorde) e o dedo; fila de 5; certas/erros/tempo; Ouvir e Recomeçar; teclado de 61 teclas que desliza sozinho pra região das próximas notas (tecla certa azul, a seguinte com faixa azul-clara embaixo, erro pisca vermelho). Botão voltar do Android fecha a lição.
+- **Fim da lição:** check azul com raios e notinhas caindo, "Lição feita!" (ou "Unidade completa!"), acerto/erros/tempo, "Novo recorde" quando melhora, Continuar e Repetir. Sem o Tono.
 
 Desenhadas e ainda por fazer (imagens em `docs/design/`):
 
-- **Lições** (`licoes.png`): unidades em lista; a atual aberta com as aulas (feita, atual com play, bloqueada) e botão "Começar"; futuras cinzas com cadeado. Trilha: 1 Primeiros passos, 2 Mão direita, 3 Acordes, 4 Ritmo, 5 Leitura, 6 Mão esquerda, 7 Duas mãos, 8 Tons e sustenidos.
-- **Lição tocando** (`licao-tocando.png`): tela cheia sem a barra de baixo; X + barra de progresso; card pequeno e centralizado com a próxima nota; fila de 5 notas; certas/erros/tempo; Ouvir e Recomeçar; teclado grande embaixo que desliza sozinho pra região das próximas notas (o CTK-3500 tem 61 teclas, não cabem todas). Modo espera: a música só anda quando a nota certa é tocada.
 - **Progresso** (`progresso.png`): horas da semana em barras, 4 números (notas tocadas, acerto, lições feitas, músicas que já sei), fases do Tono já alcançadas.
 - **Estante** (`estante.png`, aba Músicas): substitui a antiga meta de 10 músicas. Duas prateleiras: "Focando agora" e "Já sei tocar". Cada música com a capa do álbum (ver como pegar pelo link do Spotify; alternativa: foto escolhida no celular) e botão "+ Música" pra importar MIDI/MusicXML.
 - **Lembrete:** notificação no horário escolhido e aviso de streak em risco. Ficou fora da v1 (precisa de notificação com o app fechado).
@@ -110,9 +121,9 @@ O app não traz melodias de músicas com direitos autorais. As lições usam exe
 
 ## Próximos passos
 
-1. Lições + lição tocando (modo espera, teclado que segue as notas). Dá pra reaproveitar o parser de MIDI e a lógica do protótipo Piano com Claude.
-2. Estante com importação de MIDI e capa do álbum.
-3. Progresso.
+1. Estante com importação de MIDI e capa do álbum (o parser de MIDI do protótipo Piano com Claude serve; a lição tocando já aceita qualquer lista de passos).
+2. Progresso (os dados de lições, `hits` e `misses` já estão sendo salvos).
+3. Unidades 4 a 8 das lições: Ritmo precisa de um modo "no tempo" (com metrônomo), Leitura precisa mostrar a nota na pauta. Mão esquerda, Duas mãos e Tons já funcionam no modo espera, é só escrever as aulas em `licoes.js`.
 4. Animações caprichadas em todas as telas.
 5. Lembrete (notificação).
 6. Capítulos da história depois do dia 100.

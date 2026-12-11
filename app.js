@@ -18,7 +18,10 @@ const fresh = () => ({
   record: 0,
   lastPhase: 0,
   notes: 0,
-  seenConnect: false
+  seenConnect: false,
+  lessons: {},       // 'id-da-aula': { best, plays, done }
+  hits: 0,           // notas certas e erradas nas lições (pro acerto do Progresso)
+  misses: 0
 });
 let db;
 try { db = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); }
@@ -65,16 +68,19 @@ const PT = ['Dó', 'Dó♯', 'Ré', 'Ré♯', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol
 const EN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const nm = (n) => (db.settings.names === 'latin' ? PT : EN)[n % 12];
 const sci = (n) => EN[n % 12].replace('♯', '#') + (Math.floor(n / 12) - 1);
-const CHORDS = [[[0, 4, 7], 'maior'], [[0, 3, 7], 'menor'], [[0, 4, 7, 10], '7'], [[0, 4, 7, 11], '7M'], [[0, 3, 7, 10], 'm7'], [[0, 3, 6], 'diminuto'], [[0, 5, 7], 'sus4'], [[0, 2, 7], 'sus2']];
-function chordName(ns) {
+// [intervalos, nome, nome curto]
+const CHORDS = [[[0, 4, 7], 'maior', ''], [[0, 3, 7], 'menor', 'm'], [[0, 4, 7, 10], '7', '7'], [[0, 4, 7, 11], '7M', '7M'], [[0, 3, 7, 10], 'm7', 'm7'], [[0, 3, 6], 'diminuto', '°'], [[0, 5, 7], 'sus4', 'sus4'], [[0, 2, 7], 'sus2', 'sus2']];
+function chordInfo(ns) {
   const pcs = [...new Set(ns.map((n) => n % 12))];
-  if (pcs.length < 3) return '';
+  if (pcs.length < 3) return null;
   for (const r of pcs) {
     const iv = pcs.map((p) => (p - r + 12) % 12).sort((a, b) => a - b).join();
-    for (const [f, s] of CHORDS) if (f.join() === iv) return `${nm(r)} ${s}`;
+    for (const c of CHORDS) if (c[0].join() === iv) return { root: r, name: c[1], short: c[2] };
   }
-  return '';
+  return null;
 }
+function chordName(ns) { const c = chordInfo(ns); return c ? `${nm(c.root)} ${c.name}` : ''; }
+function chordShort(ns) { const c = chordInfo(ns); return c ? nm(c.root) + c.short : ns.map(nm).join(' '); }
 
 // ---------- teclado (MIDI) ----------
 const held = new Set();
@@ -100,9 +106,17 @@ function onMsg(m) {
   if (hi === 0x90 && b > 0) noteOn(a, false);
   else if (hi === 0x80 || (hi === 0x90 && b === 0)) noteOff(a, false);
 }
+// Saída MIDI: o "Ouvir" das lições toca no próprio teclado quando ele está ligado.
+function midiOut() {
+  if (!midi || !connected) return null;
+  let o = null;
+  midi.outputs.forEach((x) => { if (x.state !== 'disconnected' && (!o || x.name === kbName)) o = x; });
+  return o;
+}
 function setConn(v) {
   const was = connected;
   connected = v;
+  wake();
   const el = $('#kbdStatus');
   el.classList.toggle('on', v);
   el.setAttribute('aria-label', v ? 'Teclado conectado' : 'Teclado desconectado');
@@ -129,12 +143,26 @@ function synOff(n) {
 function noteOn(n, screen) {
   held.add(n); lastNote = Date.now(); db.notes++;
   if (screen) synOn(n);
-  if (current === 'notas') renderNotas(true);
+  if (L) lessonNote(n);
+  else if (current === 'notas') renderNotas(true);
 }
 function noteOff(n, screen) {
   held.delete(n);
   if (screen) synOff(n);
-  if (current === 'notas') renderNotas(true);
+  if (L) keyClass(n, 'on', false);
+  else if (current === 'notas') renderNotas(true);
+}
+
+// Tela acesa enquanto o teclado tá ligado ou numa lição: tocando, ninguém encosta no celular.
+let wl = null;
+async function wake() {
+  const want = (connected || !!L) && !document.hidden;
+  try {
+    if (want && !wl && navigator.wakeLock) {
+      wl = await navigator.wakeLock.request('screen');
+      wl.addEventListener('release', () => { wl = null; });
+    } else if (!want && wl) { const w = wl; wl = null; await w.release(); }
+  } catch (e) { wl = null; }
 }
 
 // ---------- tempo tocado ----------
@@ -171,6 +199,9 @@ let current = 'inicio';
 const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
 const SNOW = '<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+const PLAY = '<svg class="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
+const STOP = '<svg class="play" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>';
+const LOCK = '<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const tono = (i, size) => `<span class="tile" style="width:${size}px;height:${size}px"><img src="tono/${i}.svg" alt="Tono, ${PHASES[i].name}"></span>`;
 
 function go(name, dir) {
@@ -187,7 +218,7 @@ function layout() {
   document.querySelectorAll('.screen').forEach((s, j) => { s.style.transform = `translateX(${(j - i) * 100}%)`; s.setAttribute('aria-hidden', j !== i); });
 }
 function render(name) {
-  ({ inicio: renderInicio, notas: renderNotas, progresso: renderSoon, licoes: renderSoon, musicas: renderSoon })[name](false, name);
+  ({ inicio: renderInicio, notas: renderNotas, progresso: renderSoon, licoes: renderLicoes, musicas: renderSoon })[name](false, name);
 }
 
 function weekHtml() {
@@ -220,6 +251,7 @@ function renderInicio(soft) {
     return;
   }
   el.dataset.ready = 1;
+  const nx = nextAula();
   el.innerHTML = `
     <h1>Olá, Eduardo</h1>
     <button class="card lift streak" data-act="streak">
@@ -233,6 +265,10 @@ function renderInicio(soft) {
       <div class="goalbar"><i style="width:${Math.min(100, (t.sec / goal) * 100)}%"></i></div>
       <span class="label goaltxt">${t.done ? 'Meta de hoje feita' : `Faltam ${left} min hoje`}</span>
     </div>
+    ${nx ? `<button class="card dark lift go-on" data-act="continuar">
+      <span><b>Continuar</b><span class="sub">${nx.nome}</span></span>
+      <span class="playc">${PLAY}</span>
+    </button>` : ''}
     <button class="card lift" data-act="livre" style="display:flex;align-items:center;gap:14px">
       <span class="tile" style="width:48px;height:48px;border-radius:6px;background:#fff;position:relative;display:flex">
         <span style="flex:1;border-right:1px solid var(--ink)"></span><span style="flex:1;border-right:1px solid var(--ink)"></span><span style="flex:1"></span>
@@ -290,6 +326,352 @@ function renderSoon(_, name) {
   const t = { progresso: 'Progresso', licoes: 'Lições', musicas: 'Minha estante' }[name];
   const d = { progresso: 'Horas da semana, números e as fases do Tono.', licoes: 'A trilha de aulas, do Dó central até ler partitura.', musicas: 'Tuas músicas com capa do álbum e importação de MIDI.' }[name];
   el.innerHTML = `<h2>${t}</h2><div class="card" style="border-style:dashed;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">Chega na próxima versão</b><span class="muted">${d}</span></div>`;
+}
+
+// ---------- lições: a trilha ----------
+// As aulas ficam em licoes.js. A trilha é em ordem: cada aula abre quando a anterior é feita.
+const TRILHA = window.CHORDY_TRILHA || [];
+const AULAS = [];
+TRILHA.forEach((u, ui) => u.aulas.forEach((a, ai) => { a.u = ui; a.i = ai; AULAS.push(a); }));
+const isDone = (a) => !!(db.lessons[a.id] && db.lessons[a.id].done);
+const nextAula = () => AULAS.find((a) => !isDone(a)) || null;
+const unlocked = (a) => isDone(a) || a === nextAula();
+const unitDone = (u) => u.aulas.length > 0 && u.aulas.every(isDone);
+function curUnit() {
+  const a = nextAula(); if (a) return a.u;
+  const i = TRILHA.findIndex((u) => !u.aulas.length);
+  return i < 0 ? TRILHA.length - 1 : i;
+}
+
+// "C#4" vira 61. Ver o formato dos passos em licoes.js.
+const PCN = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function midiOf(s) {
+  const m = /^([A-G])([#b]?)(\d)$/.exec(s);
+  if (!m) throw new Error('Nota inválida: ' + s);
+  return (Number(m[3]) + 1) * 12 + PCN[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+}
+function parseSteps(str) {
+  const out = []; let t = 0;
+  str.trim().split(/\s+/).forEach((tok) => {
+    const [body, d] = tok.split('~'), dur = d ? Number(d) : 1;
+    if (body !== 'R') {
+      const ps = body.split('+').map((p) => { const [x, f] = p.split(':'); return { n: midiOf(x), f: Number(f) || 0 }; }).sort((a, b) => a.n - b.n);
+      out.push({ n: ps.map((p) => p.n), f: ps.map((p) => p.f), t, d: dur });
+    }
+    t += dur;
+  });
+  return out;
+}
+
+let openU = null, selA = null, animU = -1, pick = false, justDone = null;
+function renderLicoes() {
+  const el = $('[data-screen="licoes"]');
+  el.classList.remove('enter'); // só anima a entrada quando vem do go()
+  const cu = curUnit(), nx = nextAula();
+  if (openU == null) openU = cu;
+  let h = `<div class="lhead"><h2>Lições</h2><span class="label">Unidade ${cu + 1} de ${TRILHA.length}</span></div>`;
+  TRILHA.forEach((u, ui) => {
+    const st = ui < cu ? 'done' : ui === cu ? 'cur' : 'lock';
+    const open = ui === openU && st !== 'lock';
+    const cls = ['card', 'unit', 'st-' + st, open && 'open', open && animU === ui && 'opening',
+      justDone && justDone.unit === ui && 'fresh', justDone && justDone.unlock === ui && 'unlock'].filter(Boolean).join(' ');
+    h += `<div class="${cls}">
+      <button class="uhead" data-act="unit" data-u="${ui}" ${st === 'lock' ? 'aria-disabled="true"' : `aria-expanded="${open}"`}>
+        <span class="ubadge">${st === 'done' ? CHECK : ui + 1}</span><b>${u.nome}</b>
+        ${st === 'lock' ? LOCK : open && u.aulas.length ? `<span class="label">${u.aulas.filter(isDone).length} de ${u.aulas.length}</span>` : ''}
+      </button>`;
+    if (open && !u.aulas.length) h += '<div class="aulas"><span class="muted soon">Chega na próxima versão</span></div>';
+    else if (open) {
+      let sel = u.aulas.find((a) => a.id === selA && unlocked(a));
+      if (!sel) sel = u.aulas.includes(nx) ? nx : u.aulas[0];
+      h += '<div class="aulas">' + u.aulas.map((a, i) => {
+        const done = isDone(a), lk = !unlocked(a), on = a === sel;
+        const ic = on ? `<span class="ic pl">${PLAY}</span>` : done ? `<span class="ic ck">${CHECK}</span>` : lk ? `<span class="ic">${LOCK}</span>` : `<span class="ic pl ghost">${PLAY}</span>`;
+        const c = ['aula', on && 'sel', on && pick && 'pick', done && 'done', lk && 'lock', justDone && justDone.id === a.id && 'fresh'].filter(Boolean).join(' ');
+        return `<button class="${c}" data-act="aula" data-a="${a.id}" style="--i:${i}"${lk ? ' aria-disabled="true"' : ''}>${ic}<span class="nm">${a.nome}</span></button>`;
+      }).join('') + '</div>' +
+        `<button class="btn" data-act="lstart" data-a="${sel.id}" style="--i:${u.aulas.length}">Começar: ${sel.nome}</button>`;
+    }
+    h += '</div>';
+  });
+  el.innerHTML = h;
+  animU = -1; pick = false; justDone = null;
+}
+function nope(el) { if (!el) return; el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
+function toggleUnit(ui, btn) {
+  if (ui > curUnit()) { nope(btn.closest('.unit')); return; }
+  if (openU === ui) openU = -1; else { openU = ui; animU = ui; }
+  selA = null;
+  renderLicoes();
+}
+function pickAula(id, btn) {
+  const a = AULAS.find((x) => x.id === id);
+  if (!a || !unlocked(a)) { nope(btn); return; }
+  if (btn.classList.contains('sel')) { openAula(a); return; } // tocar de novo na selecionada já começa
+  selA = id; pick = true;
+  renderLicoes();
+}
+
+// ---------- lição tocando (modo espera) ----------
+// A música só anda quando a nota certa é tocada. Acorde: as notas podem vir juntas ou uma de cada vez.
+let L = null, demoT = [], kbOff = -1;
+const KLO = 36, KHI = 96, VIS = 10; // as 61 teclas do CTK-3500; 10 brancas cabem na tela
+const isBlack = (n) => [1, 3, 6, 8, 10].includes(n % 12);
+const WHITES = [];
+for (let n = KLO; n <= KHI; n++) if (!isBlack(n)) WHITES.push(n);
+const wIdx = (n) => WHITES.indexOf(isBlack(n) ? n - 1 : n);
+const fmtT = (s) => `${Math.floor(s / 60)}:${pad(s % 60)}`;
+const XICON = '<svg class="xi" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function kbHtml() {
+  const kw = 100 / WHITES.length;
+  let h = '';
+  WHITES.forEach((n, i) => { h += `<span class="w" data-n="${n}" style="left:${i * kw}%;width:${kw}%"><em></em></span>`; });
+  for (let n = KLO; n <= KHI; n++) {
+    if (isBlack(n)) h += `<span class="b" data-n="${n}" style="left:${(wIdx(n) + 1 - 0.31) * kw}%;width:${0.62 * kw}%"><em></em></span>`;
+  }
+  return h;
+}
+
+function openAula(a, again) {
+  if (!a || !unlocked(a)) return;
+  stopDemo();
+  if (L) clearInterval(L.tick);
+  audio();
+  const u = TRILHA[a.u];
+  L = { a, steps: parseSteps(a.passos), idx: 0, got: new Set(), ok: 0, bad: 0, t0: 0, tick: 0, miss: false, demo: false, done: false, keys: {} };
+  const box = $('#lesson');
+  box.hidden = false;
+  box.className = 'lesson' + (again ? ' again' : '');
+  $('#app').classList.add('in-lesson');
+  box.innerHTML = `
+    <header class="ltop">
+      <button class="x" data-act="lclose" aria-label="Sair da lição">${XICON}</button>
+      <span class="lbar"><i></i></span><span class="lcount"></span>
+    </header>
+    <div class="lbody">
+      <div class="lhd"><span class="label">Unidade ${a.u + 1} · ${u.nome}</span><h2>${a.nome}</h2>${a.dica ? `<p class="ltip">${a.dica}</p>` : ''}</div>
+      <div class="lcard"><span class="label llab"></span><span class="lbig"></span><span class="lsub"></span></div>
+      <div class="lq"></div>
+      <div class="lstats">
+        <div class="card"><b class="sok">0</b><span>certas</span></div>
+        <div class="card"><b class="sbad">0</b><span>erros</span></div>
+        <div class="card"><b class="stime">0:00</b><span>tempo</span></div>
+      </div>
+      <div class="lacts"><button class="btn ghost" data-act="louvir">${PLAY}<span>Ouvir</span></button><button class="btn ghost" data-act="lrestart">Recomeçar</button></div>
+    </div>
+    <div class="lkb" id="lkb"><div class="ltrack">${kbHtml()}</div></div>`;
+  box.querySelectorAll('.ltrack [data-n]').forEach((k) => { L.keys[k.dataset.n] = k; });
+  kbOff = -1;
+  renderStep();
+  if (!(history.state && history.state.aula)) history.pushState({ aula: 1 }, '');
+  wake();
+  if (!again && !connected) toast('Teclado desligado: dá pra tocar na tela');
+}
+
+function closeAula(viaBack) {
+  if (!L) return;
+  stopDemo(); clearInterval(L.tick);
+  L = null;
+  const box = $('#lesson');
+  box.classList.add('out');
+  setTimeout(() => { if (!L) { box.hidden = true; box.innerHTML = ''; box.className = 'lesson'; } }, 260);
+  $('#app').classList.remove('in-lesson');
+  held.clear();
+  wake();
+  renderLicoes(); renderInicio();
+  if (!viaBack && history.state && history.state.aula) history.back();
+}
+
+function keyLabel(n) {
+  const k = L.keys[n];
+  return k.classList.contains('t') || k.classList.contains('dm') ? nm(n) : (n % 12 === 0 ? nm(n) : '');
+}
+function keyClass(n, c, on) {
+  const k = L && L.keys[n]; if (!k) return;
+  k.classList.toggle(c, on);
+  k.firstChild.textContent = keyLabel(n);
+}
+function paintKeys(clear) {
+  const s = clear ? null : L.steps[L.idx], nx = clear ? null : L.steps[L.idx + 1];
+  const show = s && (!L.a.quiz || L.miss);
+  Object.entries(L.keys).forEach(([key, k]) => {
+    const n = Number(key), t = !!(show && s.n.includes(n));
+    k.classList.toggle('t', t);
+    k.classList.toggle('got', t && L.got.has(n));
+    k.classList.toggle('nx', !t && !L.a.quiz && !!nx && nx.n.includes(n));
+    k.classList.toggle('on', held.has(n));
+    k.firstChild.textContent = keyLabel(n);
+  });
+}
+
+// Desliza o teclado pra região das próximas notas (só quando elas saem da tela).
+function follow(list) {
+  const steps = list || L.steps.slice(L.idx, L.idx + 6).map((x) => x.n);
+  if (!steps.length) return;
+  const span = (ns) => [Math.min(...ns.map(wIdx)), Math.max(...ns.map((n) => wIdx(n) + (isBlack(n) ? 1 : 0)))];
+  let [a, b] = span(steps[0]);
+  for (let i = 1; i < steps.length; i++) {
+    const [c, d] = span(steps[i]);
+    if (Math.max(b, d) - Math.min(a, c) + 1 > VIS - 1) break;
+    a = Math.min(a, c); b = Math.max(b, d);
+  }
+  if (kbOff >= 0 && a >= kbOff && b <= kbOff + VIS - 1) return;
+  const W = WHITES.length, off = Math.max(0, Math.min(W - VIS, Math.round((a + b + 1) / 2 - VIS / 2)));
+  const tr = $('#lesson .ltrack');
+  const first = kbOff < 0;
+  if (first) tr.style.transition = 'none';
+  tr.style.transform = `translateX(${(-off / W) * 100}%)`;
+  if (first) { void tr.offsetWidth; tr.style.transition = ''; }
+  kbOff = off;
+}
+
+function renderStep() {
+  const box = $('#lesson'), N = L.steps.length, s = L.steps[L.idx];
+  $('.lbar i', box).style.width = (L.idx / N) * 100 + '%';
+  $('.lcount', box).textContent = `${L.idx}/${N}`;
+  if (!s) { paintKeys(true); return; }
+  const chord = s.n.length > 1;
+  $('.llab', box).textContent = chord ? 'Próximo acorde' : 'Próxima nota';
+  const big = $('.lbig', box);
+  big.textContent = chord ? (chordName(s.n) || s.n.map(nm).join(' ')) : nm(s.n[0]);
+  big.classList.toggle('ch', chord);
+  const allF = s.f.every(Boolean);
+  $('.lsub', box).textContent = L.a.quiz ? ' '
+    : chord ? s.n.map(nm).join(' · ') + (allF ? ` · dedos ${s.f.join('-')}` : '')
+      : sci(s.n[0]) + (s.f[0] ? ` · dedo ${s.f[0]}` : '');
+  let q = '';
+  for (let i = L.idx - 1; i <= L.idx + 3; i++) {
+    const x = L.steps[i];
+    q += x ? `<span class="chip${i < L.idx ? ' past' : i === L.idx ? ' cur' : ''}">${x.n.length > 1 ? chordShort(x.n) : nm(x.n[0])}</span>` : '<span class="chip ph"></span>';
+  }
+  $('.lq', box).innerHTML = q;
+  paintKeys();
+  follow();
+}
+
+function anim(sel, c) {
+  const e = $('#lesson ' + sel); if (!e) return;
+  e.classList.remove('hit', 'miss', c); void e.offsetWidth; e.classList.add(c);
+}
+function setNum(sel, v) { const e = $('#lesson ' + sel); if (e) { e.textContent = v; anim(sel, 'bump'); } }
+
+function lessonNote(n) {
+  keyClass(n, 'on', true);
+  if (L.done || L.demo) return;
+  const s = L.steps[L.idx]; if (!s) return;
+  if (!L.t0) {
+    L.t0 = Date.now();
+    L.tick = setInterval(() => { const e = $('#lesson .stime'); if (e && L && L.t0) e.textContent = fmtT(Math.floor((Date.now() - L.t0) / 1000)); }, 500);
+    const tip = $('#lesson .ltip'); if (tip) tip.classList.add('gone');
+  }
+  if (s.n.includes(n)) {
+    L.got.add(n);
+    if (!s.n.every((x) => L.got.has(x))) { paintKeys(); return; }
+    L.ok += s.n.length; L.idx++; L.got = new Set(); L.miss = false;
+    setNum('.sok', L.ok);
+    anim('.lcard', 'hit');
+    if (L.idx >= L.steps.length) { finishAula(); return; }
+    renderStep(); anim('.lbig', 'swap'); anim('.lq', 'shift');
+  } else {
+    L.bad++; L.miss = true;
+    setNum('.sbad', L.bad);
+    anim('.lcard', 'miss');
+    const k = L.keys[n];
+    if (k) { k.classList.remove('bad'); void k.offsetWidth; k.classList.add('bad'); setTimeout(() => k.classList.remove('bad'), 380); }
+    if (L.a.quiz) paintKeys();
+  }
+}
+
+// Ouvir: toca o resto da aula no ritmo, no próprio teclado se ele estiver ligado.
+function sound(n, on, out) {
+  if (out) { try { out.send(on ? [0x90, n, 90] : [0x80, n, 0]); return; } catch (e) {} }
+  if (on) synOn(n); else synOff(n);
+}
+function ouvir() {
+  if (!L || L.done) return;
+  if (L.demo) { stopDemo(); return; }
+  const st = L.steps.slice(L.idx); if (!st.length) return;
+  audio(); L.demo = true;
+  $('#lesson [data-act="louvir"]').innerHTML = STOP + '<span>Parar</span>';
+  paintKeys(true);
+  const spb = 60000 / (L.a.bpm || 90), base = st[0].t, out = midiOut();
+  st.forEach((s) => {
+    const at = (s.t - base) * spb, dur = Math.max(120, s.d * spb * 0.9);
+    demoT.push(setTimeout(() => { s.n.forEach((n) => { sound(n, true, out); keyClass(n, 'dm', true); }); follow([s.n]); }, at));
+    demoT.push(setTimeout(() => s.n.forEach((n) => { sound(n, false, out); keyClass(n, 'dm', false); }), at + dur));
+  });
+  const last = st[st.length - 1];
+  demoT.push(setTimeout(stopDemo, (last.t - base + last.d) * spb + 250));
+}
+function stopDemo() {
+  demoT.forEach(clearTimeout); demoT = [];
+  if (!L || !L.demo) return;
+  L.demo = false;
+  Object.keys(voices).forEach((n) => synOff(Number(n)));
+  const out = midiOut();
+  if (out) { try { new Set(L.steps.flatMap((s) => s.n)).forEach((n) => out.send([0x80, n, 0])); out.send([0xB0, 123, 0]); } catch (e) {} }
+  Object.values(L.keys).forEach((k) => k.classList.remove('dm'));
+  const b = $('#lesson [data-act="louvir"]'); if (b) b.innerHTML = PLAY + '<span>Ouvir</span>';
+  if (!L.done) renderStep();
+}
+
+function finishAula() {
+  const a = L.a, u = TRILHA[a.u], secs = L.t0 ? Math.round((Date.now() - L.t0) / 1000) : 0;
+  L.done = true; clearInterval(L.tick); stopDemo();
+  renderStep();
+  const acc = Math.round((L.ok / Math.max(1, L.ok + L.bad)) * 100);
+  const prev = db.lessons[a.id], wasUnit = unitDone(u);
+  db.lessons[a.id] = { best: Math.max(prev ? prev.best : 0, acc), plays: (prev ? prev.plays : 0) + 1, done: (prev && prev.done) || today() };
+  db.hits += L.ok; db.misses += L.bad;
+  save(true);
+  const unitNow = !wasUnit && unitDone(u);
+  // Primeira vez: a lista volta na aula seguinte. Repetição: fica onde estava.
+  if (!prev) { justDone = { id: a.id, unit: unitNow ? a.u : -1, unlock: unitNow ? a.u + 1 : -1 }; openU = curUnit(); selA = null; }
+  const r = { a, acc, secs, bad: L.bad, rec: !!prev && acc > prev.best, unitNow, n: L.steps.length };
+  setTimeout(() => { if (L && L.done && L.a === a) showResult(r); }, 450);
+}
+
+function showResult(r) {
+  const box = $('#lesson');
+  const rays = `<svg class="rays" viewBox="-210 -210 420 420" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<path d="M0 0L-18 -210L18 -210Z" transform="rotate(${i * 30})" fill="#D9DDFF"/>`).join('')}</svg>`;
+  const note = (c) => `<svg width="18" height="22" viewBox="0 0 18 22"><ellipse cx="6" cy="17" rx="6" ry="4.5" transform="rotate(-20 6 17)" fill="${c}"/><rect x="10" y="1" width="2.6" height="16" fill="${c}"/></svg>`;
+  const conf = Array.from({ length: 12 }, (_, k) => `<span class="conf" style="left:${8 + k * 8}%;animation-delay:${(0.5 + (k % 5) * 0.18).toFixed(2)}s;animation-duration:${1.8 + (k % 3) * 0.4}s">${note(k % 2 ? '#2F3FD0' : '#A3262A')}</span>`).join('');
+  box.classList.remove('again');
+  box.innerHTML = `
+    <header class="ltop">
+      <button class="x" data-act="lclose" aria-label="Fechar">${XICON}</button>
+      <span class="lbar"><i style="width:100%"></i></span><span class="lcount">${r.n}/${r.n}</span>
+    </header>
+    <div class="lres">
+      <div class="rstage">${rays}<span class="rbig">${CHECK}</span>${conf}</div>
+      <h1 class="t" style="--d:.45s">${r.unitNow ? 'Unidade completa!' : 'Lição feita!'}</h1>
+      <span class="muted t" style="--d:.55s">${r.unitNow ? TRILHA[r.a.u].nome : r.a.nome}</span>
+      <div class="lstats t" style="--d:.7s">
+        <div class="card"><b class="racc sok">0%</b><span>acerto</span></div>
+        <div class="card"><b class="sbad">${r.bad}</b><span>erros</span></div>
+        <div class="card"><b>${fmtT(r.secs)}</b><span>tempo</span></div>
+      </div>
+      ${r.rec ? '<span class="pill t" style="--d:1.5s">Novo recorde</span>' : ''}
+      <div style="flex:1"></div>
+      <div class="racts t" style="--d:.9s"><button class="btn" data-act="lclose">Continuar</button><button class="btn ghost" data-act="lagain">Repetir</button></div>
+    </div>`;
+  const el = $('.racc', box), t0 = performance.now() + 750;
+  const step = (now) => {
+    if (!el.isConnected) return;
+    const p = Math.max(0, Math.min(1, (now - t0) / 700)), e = 1 - (1 - p) ** 3;
+    el.textContent = Math.round(r.acc * e) + '%';
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  fanfare();
+}
+// Arpejo curtinho no som do celular ao terminar.
+function fanfare() {
+  [72, 76, 79, 84].forEach((n, i) => {
+    setTimeout(() => synOn(n), 150 + i * 110);
+    setTimeout(() => synOff(n), 150 + i * 110 + (i === 3 ? 600 : 160));
+  });
 }
 
 // ---------- folhas e telas por cima ----------
@@ -390,7 +772,7 @@ function renderAjustes() {
       <button class="row" data-act="export"><span style="flex:1"><b style="font-weight:600">Exportar backup</b><br><span class="label" style="font-weight:500">salva um arquivo com tudo</span></span>${CHEV}</button>
       <label class="row" style="cursor:pointer"><span style="flex:1;font-weight:600">Importar backup</span>${CHEV}<input type="file" accept="application/json,.json" data-act="import" hidden></label>
     </div>
-    <span class="label" style="text-align:center;font-weight:500">Chordy · versão 1</span>`;
+    <span class="label" style="text-align:center;font-weight:500">Chordy · versão 2</span>`;
 }
 
 // ---------- pop-up de evolução do Tono ----------
@@ -441,7 +823,7 @@ function importBackup(file) {
       const data = JSON.parse(r.result);
       if (!data || typeof data.days !== 'object') throw new Error('formato');
       db = Object.assign(fresh(), data); save(true); toast('Backup importado');
-      renderAjustes(); render(current);
+      openU = null; renderAjustes(); ORDER.forEach((n) => render(n));
     } catch (e) { toast('Esse arquivo não é um backup do Chordy'); }
   };
   r.readAsText(file);
@@ -471,6 +853,13 @@ document.addEventListener('click', (e) => {
     const t = today();
     if (db.freezes > 0 && !ok(t)) { db.freezes--; day(t).frozen = true; save(true); toast('Hoje tá protegido'); openStreak(); renderInicio(); }
   }
+  else if (act === 'unit') toggleUnit(Number(a.dataset.u), a);
+  else if (act === 'aula') pickAula(a.dataset.a, a);
+  else if (act === 'lstart') openAula(AULAS.find((x) => x.id === a.dataset.a));
+  else if (act === 'continuar') openAula(nextAula());
+  else if (act === 'lclose') closeAula();
+  else if (act === 'louvir') ouvir();
+  else if (act === 'lrestart' || act === 'lagain') { if (L) openAula(L.a, true); }
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-act="import"]') && e.target.files[0]) importBackup(e.target.files[0]);
@@ -485,10 +874,10 @@ document.addEventListener('input', (e) => {
 });
 $('#kbdStatus').addEventListener('click', () => { if (connected) toast(`Conectado: ${kbName}`); else openConnect(); });
 
-// teclado da tela (Notas)
+// teclado da tela (Notas e lição)
 const pointers = {};
 document.addEventListener('pointerdown', (e) => {
-  const k = e.target.closest('#piano [data-n]'); if (!k) return;
+  const k = e.target.closest('#piano [data-n], #lkb [data-n]'); if (!k) return;
   e.preventDefault(); onScreen = true; const n = Number(k.dataset.n); pointers[e.pointerId] = n; noteOn(n, true);
 });
 const up = (e) => { const n = pointers[e.pointerId]; if (n != null) { delete pointers[e.pointerId]; noteOff(n, true); } };
@@ -513,13 +902,15 @@ db.lastPhase = Math.max(db.lastPhase, phaseOf(streak()));
 ORDER.forEach((n) => render(n));
 go('inicio');
 connect().then((v) => { if (!v && !db.seenConnect) { db.seenConnect = true; save(true); openConnect(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoFreeze(); renderInicio(); } });
+document.addEventListener('visibilitychange', () => { wake(); if (!document.hidden) { autoFreeze(); renderInicio(); } });
+window.addEventListener('popstate', () => { if (L) closeAula(true); }); // voltar do Android fecha a lição
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // pra testar no computador: window.chordy.simular(dias) cria dias tocados de exemplo
 window.chordy = {
   simular(n) { for (let i = n; i >= 1; i--) { const k = addDays(today(), -i); day(k).sec = db.settings.goalMin * 60; day(k).done = true; } db.record = Math.max(db.record, streak()); save(true); renderInicio(); },
   evoluir(ph) { showEvolution(ph); },
+  aulas(n) { AULAS.slice(0, n).forEach((a) => { if (!isDone(a)) db.lessons[a.id] = { best: 100, plays: 1, done: today() }; }); save(true); openU = null; renderLicoes(); renderInicio(); },
   zerar() { localStorage.removeItem(KEY); location.reload(); },
   get dados() { return db; }
 };
