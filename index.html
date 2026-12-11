@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Chordy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <span class="logo">CHORDY.</span>
+    <button class="kbd-status" id="kbdStatus" aria-label="Teclado desconectado">
+      <span></span><span></span><span></span><span></span>
+      <i style="left:11px"></i><i style="left:27px"></i><i style="left:43px"></i>
+    </button>
+  </header>
+
+  <main class="main" id="main">
+    <section class="screen" data-screen="progresso"></section>
+    <section class="screen" data-screen="notas"></section>
+    <section class="screen" data-screen="inicio"></section>
+    <section class="screen" data-screen="licoes"></section>
+    <section class="screen" data-screen="musicas"></section>
+  </main>
+
+  <nav class="keys" id="keys">
+    <button class="key" data-go="progresso"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Progresso</button>
+    <button class="key" data-go="notas"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Notas</button>
+    <span class="key-gap"></span>
+    <button class="key" data-go="licoes"><svg viewBox="0 0 24 24"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/></svg>Lições</button>
+    <button class="key" data-go="musicas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7M18 13v8M14 17h8"/></svg>Músicas</button>
+    <span class="black b1"></span><span class="black b2"></span>
+    <button class="home" data-go="inicio" aria-label="Início"><svg viewBox="0 0 24 24"><path d="M4 11L12 4l8 7v9h-5v-6H9v6H4z"/></svg></button>
+  </nav>
+
+  <div class="layer" id="layer" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

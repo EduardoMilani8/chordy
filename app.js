@@ -1,0 +1,526 @@
+// Chordy: primeira versão.
+// Teclado pelo cabo (Web MIDI), tempo tocado, meta diária, streak com congelamento e o Tono.
+(() => {
+'use strict';
+
+// ---------- dados salvos no celular ----------
+const KEY = 'chordy-v1';
+const PHASES = [
+  { min: 0, name: 'Semibreve' }, { min: 7, name: 'Semínima' }, { min: 30, name: 'Colcheia' },
+  { min: 60, name: 'Semicolcheia' }, { min: 100, name: 'Maestro' }
+];
+const fresh = () => ({
+  v: 1,
+  settings: { goalMin: 15, names: 'latin' },
+  days: {},          // 'AAAA-MM-DD': { sec, done, frozen }
+  freezes: 0,
+  earned: [],        // sequências em que já ganhou congelamento
+  record: 0,
+  lastPhase: 0,
+  notes: 0,
+  seenConnect: false
+});
+let db;
+try { db = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); }
+catch (e) { db = fresh(); }
+let saveT = 0;
+function save(now) {
+  clearTimeout(saveT);
+  const go = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+  if (now) go(); else saveT = setTimeout(go, 800);
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+// ---------- datas (sempre no horário local) ----------
+const pad = (n) => String(n).padStart(2, '0');
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const today = () => keyOf(new Date());
+const day = (k) => db.days[k] || (db.days[k] = { sec: 0, done: false, frozen: false });
+const ok = (k) => !!(db.days[k] && (db.days[k].done || db.days[k].frozen));
+
+function streak() {
+  let k = today(), n = 0;
+  if (!ok(k)) k = addDays(k, -1);
+  while (ok(k)) { n++; k = addDays(k, -1); }
+  return n;
+}
+const phaseOf = (n) => PHASES.reduce((p, ph, i) => (n >= ph.min ? i : p), 0);
+
+// Se faltou um ou dois dias e tem congelamento guardado, ele é usado sozinho.
+function autoFreeze() {
+  const t = today();
+  let gap = [], k = addDays(t, -1);
+  while (!ok(k) && gap.length < 3) { gap.push(k); k = addDays(k, -1); }
+  if (!gap.length || !ok(k) || gap.length > db.freezes) return;
+  gap.forEach((g) => { day(g).frozen = true; });
+  db.freezes -= gap.length;
+  save(true);
+  setTimeout(() => toast(gap.length === 1 ? 'Um congelamento salvou tua streak ontem' : 'Congelamentos salvaram tua streak'), 900);
+}
+
+// ---------- nomes das notas ----------
+const PT = ['Dó', 'Dó♯', 'Ré', 'Ré♯', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Lá♯', 'Si'];
+const EN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const nm = (n) => (db.settings.names === 'latin' ? PT : EN)[n % 12];
+const sci = (n) => EN[n % 12].replace('♯', '#') + (Math.floor(n / 12) - 1);
+const CHORDS = [[[0, 4, 7], 'maior'], [[0, 3, 7], 'menor'], [[0, 4, 7, 10], '7'], [[0, 4, 7, 11], '7M'], [[0, 3, 7, 10], 'm7'], [[0, 3, 6], 'diminuto'], [[0, 5, 7], 'sus4'], [[0, 2, 7], 'sus2']];
+function chordName(ns) {
+  const pcs = [...new Set(ns.map((n) => n % 12))];
+  if (pcs.length < 3) return '';
+  for (const r of pcs) {
+    const iv = pcs.map((p) => (p - r + 12) % 12).sort((a, b) => a - b).join();
+    for (const [f, s] of CHORDS) if (f.join() === iv) return `${nm(r)} ${s}`;
+  }
+  return '';
+}
+
+// ---------- teclado (MIDI) ----------
+const held = new Set();
+let midi = null, connected = false, kbName = '', lastNote = 0, onScreen = false;
+async function connect() {
+  if (!navigator.requestMIDIAccess) { setConn(false); return false; }
+  try {
+    midi = await navigator.requestMIDIAccess();
+    midi.onstatechange = hook;
+    hook();
+    return connected;
+  } catch (e) { setConn(false); return false; }
+}
+function hook() {
+  if (!midi) return;
+  let name = '';
+  midi.inputs.forEach((inp) => { inp.onmidimessage = onMsg; if (inp.state !== 'disconnected' && !name) name = inp.name; });
+  kbName = name;
+  setConn(!!name);
+}
+function onMsg(m) {
+  const [s, a, b] = m.data, hi = s & 0xf0;
+  if (hi === 0x90 && b > 0) noteOn(a, false);
+  else if (hi === 0x80 || (hi === 0x90 && b === 0)) noteOff(a, false);
+}
+function setConn(v) {
+  const was = connected;
+  connected = v;
+  const el = $('#kbdStatus');
+  el.classList.toggle('on', v);
+  el.setAttribute('aria-label', v ? 'Teclado conectado' : 'Teclado desconectado');
+  if (v && !was) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); toast('Teclado conectado'); if ($('.full.connect')) closeLayer(); }
+  if (current === 'notas') renderNotas();
+  if (layerKind === 'ajustes') renderAjustes();
+}
+
+// ---------- som pro teclado da tela ----------
+let ac = null; const voices = {};
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function synOn(n) {
+  const a = audio(); if (!a) return; synOff(n);
+  const f = 440 * 2 ** ((n - 69) / 12), g = a.createGain(), o = a.createOscillator();
+  o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(a.destination);
+  const t = a.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.05, t + 1.2);
+  o.start(); voices[n] = { g, o };
+}
+function synOff(n) {
+  const v = voices[n]; if (!v || !ac) return;
+  const t = ac.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); v.o.stop(t + 0.25); delete voices[n];
+}
+
+function noteOn(n, screen) {
+  held.add(n); lastNote = Date.now(); db.notes++;
+  if (screen) synOn(n);
+  if (current === 'notas') renderNotas(true);
+}
+function noteOff(n, screen) {
+  held.delete(n);
+  if (screen) synOff(n);
+  if (current === 'notas') renderNotas(true);
+}
+
+// ---------- tempo tocado ----------
+// Conta 1 segundo de cada vez enquanto tu tá tocando. Depois de 60 s sem nenhuma nota, pausa.
+setInterval(() => {
+  if (!lastNote || Date.now() - lastNote > 60000) return;
+  if (!connected && !onScreen) return;
+  const t = today(), d = day(t);
+  d.sec++;
+  if (!d.done && d.sec >= db.settings.goalMin * 60) completeDay(t);
+  save();
+  if (current === 'inicio' && d.sec % 5 === 0) renderInicio(true);
+}, 1000);
+
+function completeDay(t) {
+  const d = day(t); d.done = true; d.frozen = false;
+  const s = streak();
+  db.record = Math.max(db.record, s);
+  if (s > 0 && s % 7 === 0 && !db.earned.includes(s)) {
+    db.earned.push(s);
+    if (db.freezes < 2) db.freezes++;
+  }
+  save(true);
+  const ph = phaseOf(s);
+  if (ph > db.lastPhase) { db.lastPhase = ph; save(true); setTimeout(() => showEvolution(ph), 600); }
+  else toast(`Dia fechado! ${s} ${s === 1 ? 'dia' : 'dias'} de streak`);
+  renderInicio();
+}
+
+// ---------- telas ----------
+const $ = (s, r = document) => r.querySelector(s);
+const ORDER = ['progresso', 'notas', 'inicio', 'licoes', 'musicas'];
+let current = 'inicio';
+const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+const SNOW = '<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>';
+const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+const tono = (i, size) => `<span class="tile" style="width:${size}px;height:${size}px"><img src="tono/${i}.svg" alt="Tono, ${PHASES[i].name}"></span>`;
+
+function go(name, dir) {
+  if (!ORDER.includes(name)) return;
+  const prev = current; current = name;
+  layout();
+  document.querySelectorAll('[data-go]').forEach((b) => b.classList.toggle('sel', b.dataset.go === name));
+  const el = $(`[data-screen="${name}"]`);
+  render(name);
+  if (prev !== name) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); el.scrollTop = 0; }
+}
+function layout() {
+  const i = ORDER.indexOf(current);
+  document.querySelectorAll('.screen').forEach((s, j) => { s.style.transform = `translateX(${(j - i) * 100}%)`; s.setAttribute('aria-hidden', j !== i); });
+}
+function render(name) {
+  ({ inicio: renderInicio, notas: renderNotas, progresso: renderSoon, licoes: renderSoon, musicas: renderSoon })[name](false, name);
+}
+
+function weekHtml() {
+  const t = today(), d = parse(t), dow = (d.getDay() + 6) % 7; // segunda = 0
+  const mon = addDays(t, -dow), labels = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+  let done = 0, out = '';
+  for (let i = 0; i < 7; i++) {
+    const k = addDays(mon, i), x = db.days[k], isT = k === t;
+    let cls = '', inner = '';
+    if (x && x.done) { cls = 'done'; inner = CHECK; done++; }
+    else if (x && x.frozen) { cls = 'frozen'; inner = SNOW; done++; }
+    else if (isT) {
+      cls = 'today';
+      const p = Math.min(100, Math.round(((x ? x.sec : 0) / (db.settings.goalMin * 60)) * 100));
+      inner = `<span class="today-fill" style="background:conic-gradient(var(--lb) ${p}%, transparent 0)"></span>`;
+    }
+    out += `<div class="day${isT ? ' is-today' : ''}"><span class="dot ${cls}">${inner}</span>${labels[i]}</div>`;
+  }
+  return { html: out, done };
+}
+
+function renderInicio(soft) {
+  const el = $('[data-screen="inicio"]'), s = streak(), ph = phaseOf(s), w = weekHtml();
+  const t = day(today()), goal = db.settings.goalMin * 60;
+  const left = Math.max(0, Math.ceil((goal - t.sec) / 60));
+  if (soft && el.dataset.ready) {
+    $('.wk', el).innerHTML = w.html; $('.wkc', el).textContent = `${w.done} de 7 dias`;
+    $('.goaltxt', el).textContent = t.done ? 'Meta de hoje feita' : `Faltam ${left} min hoje`;
+    $('.goalbar i', el).style.width = Math.min(100, (t.sec / goal) * 100) + '%';
+    return;
+  }
+  el.dataset.ready = 1;
+  el.innerHTML = `
+    <h1>Olá, Eduardo</h1>
+    <button class="card lift streak" data-act="streak">
+      ${tono(ph, 104)}
+      <span class="txt"><span class="num">${s}</span>${s === 1 ? 'dia' : 'dias'} de streak</span>
+      ${CHEV}
+    </button>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Esta semana</b><span class="label wkc">${w.done} de 7 dias</span></div>
+      <div class="week wk">${w.html}</div>
+      <div class="goalbar"><i style="width:${Math.min(100, (t.sec / goal) * 100)}%"></i></div>
+      <span class="label goaltxt">${t.done ? 'Meta de hoje feita' : `Faltam ${left} min hoje`}</span>
+    </div>
+    <button class="card lift" data-act="livre" style="display:flex;align-items:center;gap:14px">
+      <span class="tile" style="width:48px;height:48px;border-radius:6px;background:#fff;position:relative;display:flex">
+        <span style="flex:1;border-right:1px solid var(--ink)"></span><span style="flex:1;border-right:1px solid var(--ink)"></span><span style="flex:1"></span>
+        <i style="position:absolute;left:10px;top:0;width:7px;height:22px;background:var(--ink)"></i><i style="position:absolute;left:25px;top:0;width:7px;height:22px;background:var(--ink)"></i>
+      </span>
+      <b style="flex:1;font-size:18px">Tocar livre</b>${CHEV}
+    </button>
+    <button class="row" data-act="ajustes" style="border:0;justify-content:center;color:var(--pencil);font-weight:700">Ajustes</button>`;
+}
+
+let pianoLo = 48;
+function renderNotas(soft) {
+  const el = $('[data-screen="notas"]');
+  const ns = [...held].sort((a, b) => a - b);
+  const ch = chordName(ns);
+  if (ns.length) {
+    const lo = ns[0], hi = ns[ns.length - 1];
+    if (lo < pianoLo || hi > pianoLo + 23) pianoLo = Math.max(36, Math.min(84 - 24, Math.floor(lo / 12) * 12));
+  }
+  const big = ch || (ns.length ? ns.map(nm).join(' ') : '–');
+  const sub = ch ? ns.map(nm).join(', ') : (ns.length ? ns.map(sci).join(' · ') : (connected || onScreen ? 'Toca qualquer tecla' : 'Liga o teclado pra começar'));
+  const three = [0, 1, 2].map((i) => ns[i] != null
+    ? `<div class="card"><b>${nm(ns[i])}</b><span class="label">${sci(ns[i])}</span></div>`
+    : `<div class="card" style="border-color:var(--off)"><b style="color:var(--off)">·</b></div>`).join('');
+  if (soft && el.dataset.ready) {
+    $('.chord', el).textContent = big; $('.chsub', el).textContent = sub; $('.lbl', el).textContent = ch ? 'ACORDE' : 'NOTA';
+    $('.notes3', el).innerHTML = three;
+    $('.piano', el).outerHTML = pianoHtml();
+    return;
+  }
+  el.dataset.ready = 1;
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Tocando agora</h2><span class="live ${connected ? '' : 'off'}"><i></i>${connected ? 'ao vivo' : (onScreen ? 'teclado na tela' : 'desligado')}</span></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:4px;padding:18px 16px">
+      <span class="label lbl">${ch ? 'ACORDE' : 'NOTA'}</span>
+      <span class="chord">${big}</span>
+      <span class="muted chsub">${sub}</span>
+    </div>
+    ${pianoHtml()}
+    <div class="notes3">${three}</div>
+    ${connected ? '' : `<button class="btn ghost" data-act="${onScreen ? 'conectar' : 'conectar'}">${onScreen ? 'Conectar o teclado' : 'Como ligar o teclado'}</button>`}`;
+}
+function pianoHtml() {
+  const whites = [], blacks = [];
+  for (let n = pianoLo; n < pianoLo + 24; n++) { if ([1, 3, 6, 8, 10].includes(n % 12)) blacks.push(n); else whites.push(n); }
+  const ww = 100 / whites.length;
+  let w = '', b = '';
+  whites.forEach((n) => { w += `<span class="w${held.has(n) ? ' on' : ''}" data-n="${n}">${n % 12 === 0 ? nm(n) + (Math.floor(n / 12) - 1) : ''}</span>`; });
+  blacks.forEach((n) => { const idx = whites.indexOf(n - 1) + 1; b += `<span class="b${held.has(n) ? ' on' : ''}" data-n="${n}" style="left:calc(${idx * ww}% - 3.2%);width:6.4%"></span>`; });
+  return `<div class="piano" id="piano">${w}${b}</div>`;
+}
+
+function renderSoon(_, name) {
+  const el = $(`[data-screen="${name}"]`);
+  const t = { progresso: 'Progresso', licoes: 'Lições', musicas: 'Minha estante' }[name];
+  const d = { progresso: 'Horas da semana, números e as fases do Tono.', licoes: 'A trilha de aulas, do Dó central até ler partitura.', musicas: 'Tuas músicas com capa do álbum e importação de MIDI.' }[name];
+  el.innerHTML = `<h2>${t}</h2><div class="card" style="border-style:dashed;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">Chega na próxima versão</b><span class="muted">${d}</span></div>`;
+}
+
+// ---------- folhas e telas por cima ----------
+let layerKind = '';
+function openLayer(kind, html, full) {
+  const l = $('#layer'); layerKind = kind;
+  l.innerHTML = html; l.hidden = false;
+  l.style.background = full ? 'transparent' : '';
+}
+function closeLayer() { const l = $('#layer'); l.hidden = true; l.innerHTML = ''; layerKind = ''; }
+
+function openStreak() {
+  const s = streak(), ph = phaseOf(s), next = PHASES[ph + 1];
+  const t = today(), d = parse(t), first = new Date(d.getFullYear(), d.getMonth(), 1);
+  const lead = (first.getDay() + 6) % 7, days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const month = d.toLocaleDateString('pt-BR', { month: 'long' });
+  let cal = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x) => `<span class="h">${x}</span>`).join('') + '<span></span>'.repeat(lead);
+  let played = 0;
+  for (let i = 1; i <= days; i++) {
+    const k = keyOf(new Date(d.getFullYear(), d.getMonth(), i)), x = db.days[k];
+    let c = '';
+    if (x && x.done) { c = 'ok'; played++; } else if (x && x.frozen) { c = 'fz'; played++; } else if (k === t) c = 'td';
+    cal += `<span class="c ${c}">${i}</span>`;
+  }
+  const prog = next ? Math.round(((s - PHASES[ph].min) / (next.min - PHASES[ph].min)) * 100) : 100;
+  const canUse = db.freezes > 0 && !ok(t);
+  openLayer('streak', `
+    <div class="sheet" role="dialog" aria-label="Tua streak">
+      <span class="grip"></span>
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2>Tua streak</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+      <div class="card" style="display:flex;align-items:center;gap:14px">
+        ${tono(ph, 120)}
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+          <span class="label">FASE ${ph + 1} DE 5</span>
+          <b style="font-size:20px">Tono ${PHASES[ph].name}</b>
+          <span class="label" style="font-weight:500">${next ? `Faltam ${next.min - s} dias pra virar ${next.name}` : 'Forma final. A história continua no dia 125.'}</span>
+          <div class="goalbar"><i style="width:${prog}%"></i></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="card"><b style="font-size:26px;color:var(--blue)">${s} ${s === 1 ? 'dia' : 'dias'}</b><div class="label" style="font-weight:500">sequência atual</div></div>
+        <div class="card"><b style="font-size:26px">${Math.max(db.record, s)} ${Math.max(db.record, s) === 1 ? 'dia' : 'dias'}</b><div class="label" style="font-weight:500">recorde</div></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between"><b style="text-transform:capitalize">${month}</b><span class="label" style="font-weight:500">${played} ${played === 1 ? 'dia tocado' : 'dias tocados'}</span></div>
+        <div class="cal">${cal}</div>
+      </div>
+      <div class="card" style="display:flex;align-items:center;gap:12px">
+        <span style="display:flex;gap:6px">${[0, 1].map((i) => `<span style="width:40px;height:40px;border:2px solid ${i < db.freezes ? 'var(--blue)' : 'var(--off)'};border-radius:8px;background:${i < db.freezes ? 'var(--lb)' : 'var(--paper)'};display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;display:flex;stroke:${i < db.freezes ? 'var(--blue)' : 'var(--off)'};stroke-width:2">${SNOW}</span></span>`).join('')}</span>
+        <span style="flex:1;display:flex;flex-direction:column"><b>${db.freezes} ${db.freezes === 1 ? 'congelamento' : 'congelamentos'}</b><span class="label" style="font-weight:500">Ganha 1 a cada 7 dias seguidos</span></span>
+        <button class="btn" data-act="freeze" style="width:auto;height:44px;padding:0 14px;font-size:14px" ${canUse ? '' : 'disabled'}>Usar</button>
+      </div>
+    </div>`);
+}
+
+function openConnect() {
+  openLayer('connect', `
+    <div class="full connect">
+      <header class="top"><span class="logo">CHORDY.</span><button class="x" data-act="close" aria-label="Fechar">×</button></header>
+      <div style="flex:1;overflow-y:auto;padding:22px 20px 24px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-direction:column;gap:6px"><h1>Liga o teclado</h1><span class="muted">O Chordy só escuta o que tu toca com o cabo ligado.</span></div>
+        ${[['Cabo no teclado', 'Usa o cabo de impressora (USB-B) na porta quadrada atrás do teclado.'], ['Adaptador no celular', 'O outro lado vai no adaptador OTG, ligado no USB-C do celular.'], ['Liga o teclado', 'Liga o CTK-3500. Se o celular perguntar, deixa o Chordy usar o MIDI.']]
+          .map(([t, d], i) => `<div class="card" style="display:flex;gap:14px;align-items:center"><span style="width:40px;height:40px;flex:none;border:2px solid var(--ink);border-radius:8px;background:var(--lb);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">${i + 1}</span><span><b>${t}</b><br><span class="label" style="font-weight:500">${d}</span></span></div>`).join('')}
+        <div class="card" style="border-style:dashed;display:flex;align-items:center;gap:10px"><span class="live"><i></i></span><b class="cstat">${navigator.requestMIDIAccess ? 'Procurando teclado…' : 'Este navegador não lê teclados. Usa o Chrome.'}</b></div>
+        <div style="flex:1"></div>
+        <button class="btn" data-act="retry">Tentar de novo</button>
+        <button class="btn ghost" data-act="screenkb">Usar sem teclado (teclado na tela)</button>
+      </div>
+    </div>`, true);
+}
+
+function openAjustes() {
+  openLayer('ajustes', `
+    <div class="full">
+      <header class="top" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="x" data-act="close" aria-label="Voltar">‹</button><h2>Ajustes</h2></header>
+      <div class="ajustes" style="flex:1;overflow-y:auto;padding:18px 20px 30px;display:flex;flex-direction:column;gap:12px"></div>
+    </div>`, true);
+  renderAjustes();
+}
+function renderAjustes() {
+  const box = $('.ajustes'); if (!box) return;
+  const g = db.settings.goalMin, p = ((g - 5) / 115) * 100;
+  const fmt = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`);
+  box.innerHTML = `
+    <div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Meta diária</b><span class="label" style="font-weight:500">conta pra streak</span></div>
+      <span><b class="gval" style="font-size:30px;color:var(--blue)">${fmt(g)}</b> <span class="muted">por dia</span></span>
+      <input class="range" type="range" min="5" max="120" step="5" value="${g}" style="--p:${p}%" aria-label="Meta diária em minutos">
+    </div>
+    <div class="card">
+      <b style="font-size:16px">Teclado</b>
+      <div class="row" style="cursor:default"><span style="flex:1;font-weight:600">${connected ? kbName : 'Nenhum teclado'}</span><b style="font-size:13px;color:${connected ? 'var(--blue)' : 'var(--muted)'}">${connected ? 'conectado' : 'desligado'}</b></div>
+      <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0 2px"><span style="font-weight:600">Nome das notas</span>
+        <div class="seg"><button data-names="latin" class="${db.settings.names === 'latin' ? 'sel' : ''}">Dó Ré Mi</button><button data-names="en" class="${db.settings.names === 'en' ? 'sel' : ''}">C D E</button></div></div>
+    </div>
+    <div class="card" style="padding-bottom:4px">
+      <b style="font-size:16px">Meus dados</b>
+      <button class="row" data-act="export"><span style="flex:1"><b style="font-weight:600">Exportar backup</b><br><span class="label" style="font-weight:500">salva um arquivo com tudo</span></span>${CHEV}</button>
+      <label class="row" style="cursor:pointer"><span style="flex:1;font-weight:600">Importar backup</span>${CHEV}<input type="file" accept="application/json,.json" data-act="import" hidden></label>
+    </div>
+    <span class="label" style="text-align:center;font-weight:500">Chordy · versão 1</span>`;
+}
+
+// ---------- pop-up de evolução do Tono ----------
+const EVO = {
+  1: ['O Tono acordou!', '7 dias', '<span class="sun"></span><span class="zz" style="left:196px;top:150px;font-size:26px">z</span><span class="zz" style="left:214px;top:126px;font-size:18px;animation-delay:.3s">z</span>'],
+  2: ['Primeira bandeirinha!', '30 dias', [60, 110, 170, 220].map((t, i) => `<span class="wind" style="top:${t}px;animation-delay:${1.2 + i * 0.1}s"></span>`).join('')],
+  3: ['Duas bandeirinhas!', '60 dias', [0, 1, 2, 3, 4].map((i) => `<span class="staff" style="top:${80 + i * 22}px;animation-delay:${1.1 + i * 0.07}s"></span>`).join('')],
+  4: ['Tono virou Maestro!', '100 dias', '<span class="spot"></span><span class="cur curL"></span><span class="cur curR"></span>']
+};
+function showEvolution(ph) {
+  const [title, sub, acc] = EVO[ph];
+  const rays = ph === 1 ? '' : `<svg class="rays" viewBox="-210 -210 420 420" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<path d="M0 0L-18 -210L18 -210Z" transform="rotate(${i * 30})" fill="#D9DDFF"/>`).join('')}</svg>`;
+  const note = (c) => `<svg width="18" height="22" viewBox="0 0 18 22"><ellipse cx="6" cy="17" rx="6" ry="4.5" transform="rotate(-20 6 17)" fill="${c}"/><rect x="10" y="1" width="2.6" height="16" fill="${c}"/></svg>`;
+  const conf = Array.from({ length: 12 }, (_, k) => `<span class="conf" style="left:${10 + k * 25}px;animation-delay:${(1.3 + (k % 5) * 0.18).toFixed(2)}s;animation-duration:${1.8 + (k % 3) * 0.4}s">${note(k % 2 ? '#2F3FD0' : '#A3262A')}</span>`).join('');
+  openLayer('evo', `
+    <div style="flex:1;display:flex;align-items:center">
+      <div class="modal ev" role="dialog" aria-label="${title}" style="width:100%">
+        <div class="stage">${rays}${acc}<span class="flash"></span>
+          <div class="who"><img class="old" src="tono/${ph - 1}.svg" alt=""></div>
+          <div class="who"><img class="new" src="tono/${ph}.svg" alt="Tono, ${PHASES[ph].name}"></div>${conf}</div>
+        <b class="t" style="font-size:28px;text-align:center;animation-delay:1.7s">${title}</b>
+        <span class="t muted" style="animation-delay:1.9s">${sub}</span>
+        <div class="t" style="width:310px;max-width:calc(100% - 28px);animation-delay:2.3s"><button class="btn" data-act="close">Continuar</button></div>
+      </div>
+    </div>`);
+  renderInicio();
+}
+
+// ---------- avisos ----------
+let toastT = 0;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+// ---------- backup ----------
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `chordy-backup-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Backup salvo nos downloads');
+}
+function importBackup(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!data || typeof data.days !== 'object') throw new Error('formato');
+      db = Object.assign(fresh(), data); save(true); toast('Backup importado');
+      renderAjustes(); render(current);
+    } catch (e) { toast('Esse arquivo não é um backup do Chordy'); }
+  };
+  r.readAsText(file);
+}
+
+// ---------- toques ----------
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-go]');
+  if (g) { if (layerKind && layerKind !== 'evo') closeLayer(); go(g.dataset.go); return; }
+  const a = e.target.closest('[data-act]');
+  if (e.target.id === 'layer' && layerKind === 'streak') { closeLayer(); return; }
+  if (!a) {
+    const nb = e.target.closest('[data-names]');
+    if (nb) { db.settings.names = nb.dataset.names; save(true); renderAjustes(); render(current); }
+    return;
+  }
+  const act = a.dataset.act;
+  if (act === 'streak') openStreak();
+  else if (act === 'close') closeLayer();
+  else if (act === 'livre') go('notas');
+  else if (act === 'ajustes') openAjustes();
+  else if (act === 'conectar') openConnect();
+  else if (act === 'export') exportBackup();
+  else if (act === 'retry') { const s = $('.cstat'); if (s) s.textContent = 'Procurando teclado…'; connect().then((v) => { if (!v && $('.cstat')) $('.cstat').textContent = 'Ainda não achei. Confere o cabo e se o teclado tá ligado.'; }); }
+  else if (act === 'screenkb') { onScreen = true; closeLayer(); go('notas'); toast('Toca nas teclas da tela'); }
+  else if (act === 'freeze') {
+    const t = today();
+    if (db.freezes > 0 && !ok(t)) { db.freezes--; day(t).frozen = true; save(true); toast('Hoje tá protegido'); openStreak(); renderInicio(); }
+  }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-act="import"]') && e.target.files[0]) importBackup(e.target.files[0]);
+});
+document.addEventListener('input', (e) => {
+  if (!e.target.matches('.range')) return;
+  const v = Number(e.target.value); db.settings.goalMin = v; save();
+  e.target.style.setProperty('--p', ((v - 5) / 115) * 100 + '%');
+  const lab = $('.gval'); if (lab) lab.textContent = v < 60 ? `${v} min` : `${Math.floor(v / 60)} h${v % 60 ? ' ' + (v % 60) + ' min' : ''}`;
+  const t = day(today()); if (!t.done && t.sec >= v * 60) completeDay(today());
+  renderInicio(true);
+});
+$('#kbdStatus').addEventListener('click', () => { if (connected) toast(`Conectado: ${kbName}`); else openConnect(); });
+
+// teclado da tela (Notas)
+const pointers = {};
+document.addEventListener('pointerdown', (e) => {
+  const k = e.target.closest('#piano [data-n]'); if (!k) return;
+  e.preventDefault(); onScreen = true; const n = Number(k.dataset.n); pointers[e.pointerId] = n; noteOn(n, true);
+});
+const up = (e) => { const n = pointers[e.pointerId]; if (n != null) { delete pointers[e.pointerId]; noteOff(n, true); } };
+document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+
+// deslizar pro lado troca de tela
+let sx = 0, sy = 0, st = 0;
+const main = $('#main');
+main.addEventListener('touchstart', (e) => { if (e.target.closest('#piano, .range')) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+main.addEventListener('touchend', (e) => {
+  if (sx == null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 600) {
+    const i = ORDER.indexOf(current) + (dx < 0 ? 1 : -1);
+    if (i >= 0 && i < ORDER.length) go(ORDER[i]);
+  }
+}, { passive: true });
+
+// ---------- início ----------
+autoFreeze();
+db.lastPhase = Math.max(db.lastPhase, phaseOf(streak()));
+ORDER.forEach((n) => render(n));
+go('inicio');
+connect().then((v) => { if (!v && !db.seenConnect) { db.seenConnect = true; save(true); openConnect(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoFreeze(); renderInicio(); } });
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+// pra testar no computador: window.chordy.simular(dias) cria dias tocados de exemplo
+window.chordy = {
+  simular(n) { for (let i = n; i >= 1; i--) { const k = addDays(today(), -i); day(k).sec = db.settings.goalMin * 60; day(k).done = true; } db.record = Math.max(db.record, streak()); save(true); renderInicio(); },
+  evoluir(ph) { showEvolution(ph); },
+  zerar() { localStorage.removeItem(KEY); location.reload(); },
+  get dados() { return db; }
+};
+})();
