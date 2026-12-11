@@ -1,5 +1,5 @@
 // Guarda os arquivos do app pra abrir sem internet.
-const CACHE = 'chordy-v1';
+const CACHE = 'chordy-v2';
 const FILES = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png',
