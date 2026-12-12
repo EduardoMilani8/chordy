@@ -44,6 +44,14 @@ Atualizado em 12/12/2026. O que já está no app, o que falta e em que ordem. As
 - **Mãozinhas:** ao lado do card aparece a mão que toca (esquerda à esquerda, direita à direita), com o dedo pintado de azul. As aulas antigas ganharam os dedos que faltavam.
 - **Som de erro:** um "tuc" curto no celular quando a nota está errada. Dá pra desligar em Ajustes.
 
+## Onde estamos nas lições
+
+Em 12/12/2026 as aulas vão só até a **unidade 8** (47 aulas). O Eduardo está fazendo as aulas e testando, e estava na unidade 2. Quando ele terminar a unidade 8, combinamos de:
+
+1. Ver com ele como foram as aulas: o que ficou fácil, difícil, confuso ou faltando.
+2. Decidir se precisa de mais aulas e como seguir (o plano das unidades 9 a 14 abaixo é só um ponto de partida).
+3. Pesquisar mais e buscar mais material (outros PDFs, métodos, como os apps ensinam) antes de montar as próximas.
+
 ## Falta, em ordem
 
 1. **Lições, unidades 9 a 14.** Os nomes já aparecem na trilha, com cadeado. Ideias tiradas do livro, da apostila e de como os apps ensinam (ver "De onde vêm as ideias", abaixo).
