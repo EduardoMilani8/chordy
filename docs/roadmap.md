@@ -75,7 +75,10 @@ Em 12/12/2026 as aulas vão só até a **unidade 8** (47 aulas). O Eduardo está
    - Fases do Tono já alcançadas.
 5. **Animações caprichadas** em todas as telas.
 6. **Lembrete:** notificação no horário escolhido e aviso de streak em risco. O difícil é notificar com o app fechado e sem servidor: ver o que o Chrome do Android permite.
-7. **Capítulos da história** depois do dia 100 (`docs/historia.md`).
+7. **Capítulos da história** depois do dia 100 (`docs/historia.md`): 9 capítulos, do dia 125 ao 500, com 3 cenas animadas cada.
+   - Antes de animar, **desenhar os personagens novos**: Mi (semínima lavanda), Sol (colcheia amarela), Ré (semibreve pequena) e Fermata. Hoje só o Tono tem desenho (`tono/`).
+   - Cada capítulo visto fica salvo no **Progresso**, pra assistir de novo.
+8. **Missões diárias e XP:** no documento de funcionalidades estavam marcadas pra primeira versão, mas nunca foram desenhadas. Desenhar antes de fazer (onde aparecem, quais missões, o que o XP mede).
 
 ## De onde vêm as ideias
 
