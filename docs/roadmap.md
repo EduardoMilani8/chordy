@@ -43,6 +43,7 @@ Atualizado em 12/12/2026. O que já está no app, o que falta e em que ordem. As
 - **Cifra:** nas aulas de cifra, o acorde aparece como G, Em, D...
 - **Mãozinhas:** ao lado do card aparece a mão que toca (esquerda à esquerda, direita à direita), com o dedo pintado de azul. As aulas antigas ganharam os dedos que faltavam.
 - **Som de erro:** um "tuc" curto quando a nota está errada, no teclado (ou no celular, se o teclado não estiver ligado). Ajustes escolhe Teclado, Celular ou Desligado.
+- **Progresso** (desenho em `docs/design/progresso.png`): horas da semana em barras (tocar numa barra mostra os minutos do dia), notas tocadas, acerto, lições feitas, músicas que já sei (0 até a Estante existir) e as fases do Tono já alcançadas. Tudo anima ao abrir.
 - **Ícone** sem a faixa escura de baixo: na abertura do app, o Android mostrava um pedaço dela como uma barra preta solta.
 
 ## Onde estamos nas lições
@@ -55,30 +56,34 @@ Em 12/12/2026 as aulas vão só até a **unidade 8** (47 aulas). O Eduardo está
 
 ## Falta, em ordem
 
-1. **Lições, unidades 9 a 14.** Os nomes já aparecem na trilha, com cadeado. Ideias tiradas do livro, da apostila e de como os apps ensinam (ver "De onde vêm as ideias", abaixo).
-   - 9 **Ritmo no tempo:** modo novo em que a música anda sozinha e o app avalia se a nota veio cedo, certa ou atrasada (como Yousician e Simply Piano). Figuras: semínima, mínima, semibreve, colcheia, pausa. Exercício de batucar o ritmo numa tecla só. O metrônomo já existe.
-   - 10 **Leitura:** a nota aparece na pauta em vez do nome. Ir aos poucos, como os três estilos do Yousician: primeiro pauta com o nome, depois só a pauta. Clave de sol, depois clave de fá. Ler por intervalo, pela distância entre as notas (como o Skoove Beginner 3).
-   - 11 **Sustenidos e tons:** escala de Sol com Fá♯, Minueto em Sol, Ré maior, armadura de clave (o Skoove põe isso no intermediário).
-   - 12 **Escalas com as duas mãos:** escala de Dó com as duas mãos, passagem do polegar nas duas, aquecimentos curtos de Hanon (domínio público).
-   - 13 **Peças clássicas:** Für Elise (começo), Minueto em Sol completo, Prelúdio em Dó, Greensleeves, Cânone, Gymnopédie e Sonata ao Luar, em versões simples com as duas mãos. As melodias estão no protótipo Piano com Claude.
-   - 14 **Cifra com ritmo:** levadas de acompanhamento (baixo + acorde, arpejo, valsa, balada), como no curso intermediário do Flowkey e nas "batidas" da apostila do Tessmann. Mais acordes: F, Bm, sétimas.
-2. **Ferramentas de prática** (do Flowkey), que servem pras peças longas e pras músicas da Estante: velocidade do Ouvir (50, 75, 100%), repetir um trecho, escolher a mão (só a direita, só a esquerda, as duas).
-3. **Músicas (Estante)**, desenho em `docs/design/estante.png`.
+Ordem combinada com o Eduardo em 12/12/2026: primeiro a Estante, depois a história, depois os professores. As lições novas entram quando ele terminar a unidade 8.
+
+1. **Músicas (Estante)**, desenho em `docs/design/estante.png`.
    - Duas prateleiras: "Focando agora" e "Já sei tocar".
    - Capa do álbum: pegar pelo link do Spotify ou usar uma foto escolhida no celular.
-   - "+ Música" importa MIDI. O parser está no protótipo. Escolher a faixa (só melodia, mão direita ou tudo) e o trecho.
-   - Praticar uma música na mesma tela da lição tocando, com as ferramentas de prática.
+   - "+ Música" importa MIDI. O parser está no protótipo Piano com Claude. Escolher a faixa (só melodia, mão direita ou tudo) e o trecho.
+   - Praticar uma música na mesma tela da lição tocando, com **ferramentas de prática** (ideia do Flowkey): velocidade do Ouvir (50, 75, 100%), repetir um trecho, escolher a mão.
+   - O Progresso passa a contar as "músicas que já sei".
    - Exemplo do desenho: Walk of Life (Dire Straits).
-4. **Progresso**, desenho em `docs/design/progresso.png`.
-   - Horas da semana em barras.
-   - Notas tocadas, acerto (`hits`/`misses`, já salvos), lições feitas e músicas que já sei.
-   - Fases do Tono já alcançadas.
-5. **Animações caprichadas** em todas as telas.
-6. **Lembrete:** notificação no horário escolhido e aviso de streak em risco. O difícil é notificar com o app fechado e sem servidor: ver o que o Chrome do Android permite.
-7. **Capítulos da história** depois do dia 100 (`docs/historia.md`): 9 capítulos, do dia 125 ao 500, com 3 cenas animadas cada.
-   - Antes de animar, **desenhar os personagens novos**: Mi (semínima lavanda), Sol (colcheia amarela), Ré (semibreve pequena) e Fermata. Hoje só o Tono tem desenho (`tono/`).
-   - Cada capítulo visto fica salvo no **Progresso**, pra assistir de novo.
-8. **Missões diárias e XP:** no documento de funcionalidades estavam marcadas pra primeira versão, mas nunca foram desenhadas. Desenhar antes de fazer (onde aparecem, quais missões, o que o XP mede).
+2. **História com os personagens** (`docs/historia.md`).
+   - Desenhar os personagens novos no estilo do Tono: Mi (semínima lavanda), Sol (colcheia amarela), Ré (semibreve pequena) e Fermata. Hoje só o Tono tem desenho (`tono/`).
+   - 9 capítulos, do dia 125 ao 500, com 3 cenas animadas cada, num pop-up como o de evolução.
+   - Cada capítulo visto fica salvo no Progresso, pra assistir de novo.
+3. **Aulas com professores (modo professor)**, ideia do Eduardo.
+   - Escolher um professor com personalidade: um mais brabo, um mais leve, um mais de boa.
+   - Ele reage ao que tu tocas, na lição e no fim: quando erras, quando acertas, quando emendas uma sequência sem erro, quando terminas a aula.
+   - Começar com frases curtas prontas pra cada personalidade e cada situação; depois, pensar em respostas geradas na hora.
+   - Manter a regra de pouco texto: uma frase por vez, sem atrapalhar a lição.
+4. **Lições, unidades 9 a 14**, quando o Eduardo terminar a unidade 8 (ver "Onde estamos nas lições"). Os nomes já aparecem na trilha, com cadeado. É só um ponto de partida:
+   - 9 **Ritmo no tempo:** modo novo em que a música anda sozinha e o app avalia se a nota veio cedo, certa ou atrasada (como Yousician e Simply Piano). Figuras: semínima, mínima, semibreve, colcheia, pausa. Exercício de batucar o ritmo numa tecla só. O metrônomo já existe.
+   - 10 **Leitura:** a nota aparece na pauta em vez do nome. Ir aos poucos, como os três estilos do Yousician: primeiro pauta com o nome, depois só a pauta. Clave de sol, depois clave de fá. Ler por intervalo (como o Skoove Beginner 3).
+   - 11 **Sustenidos e tons:** escala de Sol com Fá♯, Minueto em Sol, Ré maior, armadura de clave.
+   - 12 **Escalas com as duas mãos:** escala de Dó com as duas mãos, passagem do polegar nas duas, aquecimentos curtos de Hanon (domínio público).
+   - 13 **Peças clássicas:** Für Elise (começo), Minueto em Sol, Prelúdio em Dó, Greensleeves, Cânone, Gymnopédie e Sonata ao Luar, em versões simples com as duas mãos. As melodias estão no protótipo Piano com Claude.
+   - 14 **Cifra com ritmo:** levadas de acompanhamento (baixo + acorde, arpejo, valsa, balada), como no Flowkey e nas "batidas" da apostila do Tessmann. Mais acordes: F, Bm, sétimas.
+5. **Lembrete:** notificação no horário escolhido ("Hora de tocar!") e aviso de streak em risco à noite, se a meta do dia não foi feita. O difícil: o app não tem servidor, e o Android só deixa notificar com o app fechado se alguém de fora mandar um "push". Ideia pra estudar: uma tarefa agendada no próprio GitHub (Actions) manda o push todo dia, e o service worker decide se mostra o aviso (precisa guardar se a meta do dia foi feita num lugar que ele consiga ler, como o IndexedDB).
+6. **Animações caprichadas** em todas as telas.
+7. **Missões diárias e XP:** no documento de funcionalidades estavam marcadas pra primeira versão, mas nunca foram desenhadas. Desenhar antes de fazer (onde aparecem, quais missões, o que o XP mede).
 
 ## De onde vêm as ideias
 
@@ -89,10 +94,6 @@ Em 12/12/2026 as aulas vão só até a **unidade 8** (47 aulas). O Eduardo está
 | [Flowkey](https://flowkey.com/) | Modo espera (já temos), câmera lenta, repetir trecho, escolher a mão, curso de acompanhamento |
 | [Skoove](https://www.pianodreamers.com/skoove-review/) | Cada conceito logo aplicado numa música; depois duas mãos e posições novas, intervalos, acordes e armaduras |
 | [Yousician](https://support.yousician.com/hc/en-us/articles/204697992-How-the-piano-syllabus-works) | Missões que misturam músicas e treinos curtos; partitura em três estilos, do mais fácil ao mais difícil |
-
-## Mais pra frente, depois das aulas
-
-- **Modo professor** (ideia do Eduardo, 12/12/2026): escolher um professor com personalidade, que reage ao que tu toca durante a lição e no fim. Um mais brabo, um mais leve, um mais de boa. Ele fala quando tu erra, quando acerta, quando emenda uma sequência sem erro, quando termina a aula. Começar com frases curtas prontas pra cada personalidade e cada situação; depois dá pra pensar em respostas geradas na hora. Manter a regra de pouco texto: uma frase por vez, sem atrapalhar a lição.
 
 ## Ideias do documento de funcionalidades, ainda sem desenho
 

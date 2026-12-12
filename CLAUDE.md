@@ -104,11 +104,11 @@ Feitas na versão 2:
 - **Lições** (`licoes.png`): unidades em lista; a aberta mostra as aulas (feita, selecionada com play, bloqueada) e o botão "Começar"; futuras cinzas com cadeado. Tocar de novo na aula selecionada também começa. Trilha: 1 Primeiros passos, 2 Mão direita, 3 Acordes, 4 Mão esquerda, 5 Uma mão de cada vez, 6 Duas mãos juntas, 7 Posição de Sol, 8 Tocar por cifra, 9 Ritmo no tempo, 10 Leitura, 11 Sustenidos e tons, 12 Escalas com as duas mãos, 13 Peças clássicas, 14 Cifra com ritmo. Unidades 1 a 8 têm aulas (47 no total); a 9 em diante aparece como "Chega na próxima versão".
 - **Lição tocando** (`licao-tocando.png`): tela cheia sem a barra de baixo; X + barra de progresso; dica curta que some na primeira nota; card com a próxima nota (ou acorde) e o dedo; fila de 5; certas/erros/tempo; Ouvir e Recomeçar; teclado que desliza sozinho pra região das próximas notas (tecla certa azul, a seguinte com faixa azul-clara embaixo, erro pisca vermelho) e, em cima dele, o mapa das 61 teclas em miniatura com um quadro no pedaço visível, pra saber qual oitava é. Dó central marcado com um pontinho vermelho nos dois e escrito "Dó central" no card. Botão voltar do Android fecha a lição.
 - **Na versão 3:** unidades 4 a 8 (31 aulas: Mão esquerda, Uma mão de cada vez, Duas mãos juntas, Posição de Sol, Tocar por cifra), exercício de ouvido, metrônomo, mãozinhas com o dedo, cifra (G, Em...), som de erro. O teclado da lição mostra mais teclas quando as duas mãos tocam longe. Unidades 9 a 14 aparecem com cadeado (plano em `docs/roadmap.md`).
+- **Progresso** (`progresso.png`, versão 3): horas da semana em barras (hoje com borda tracejada; tocar na barra mostra os minutos), 4 números que sobem ao abrir (notas tocadas, acerto, lições feitas, músicas que já sei), fases do Tono já alcançadas (`lastPhase`).
 - **Fim da lição:** check azul com raios e notinhas caindo, "Lição feita!" (ou "Unidade completa!"), acerto/erros/tempo, "Novo recorde" quando melhora, Continuar (abre direto a próxima aula da trilha; o X volta pra lista) e Repetir. Sem o Tono.
 
 Desenhadas e ainda por fazer (imagens em `docs/design/`):
 
-- **Progresso** (`progresso.png`): horas da semana em barras, 4 números (notas tocadas, acerto, lições feitas, músicas que já sei), fases do Tono já alcançadas.
 - **Estante** (`estante.png`, aba Músicas): substitui a antiga meta de 10 músicas. Duas prateleiras: "Focando agora" e "Já sei tocar". Cada música com a capa do álbum (ver como pegar pelo link do Spotify; alternativa: foto escolhida no celular) e botão "+ Música" pra importar MIDI/MusicXML.
 - **Lembrete:** notificação no horário escolhido e aviso de streak em risco. Ficou fora da v1 (precisa de notificação com o app fechado).
 
@@ -125,4 +125,4 @@ O app não traz melodias de músicas com direitos autorais. As lições usam exe
 
 ## Próximos passos
 
-Ver `docs/roadmap.md` (o que foi feito, o que falta e em que ordem). Resumo: lições das unidades 9 a 14, ferramentas de prática (velocidade, repetir trecho, escolher a mão), Estante de músicas, Progresso, animações, lembrete e capítulos da história.
+Ver `docs/roadmap.md` (o que foi feito, o que falta e em que ordem). Ordem combinada: 1) Estante de músicas (com ferramentas de prática), 2) história com os personagens, 3) aulas com professores. As lições das unidades 9 a 14 entram quando o Eduardo terminar a unidade 8. Depois: lembrete, animações, missões e XP.

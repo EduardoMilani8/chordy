@@ -230,7 +230,7 @@ function layout() {
   document.querySelectorAll('.screen').forEach((s, j) => { s.style.transform = `translateX(${(j - i) * 100}%)`; s.setAttribute('aria-hidden', j !== i); });
 }
 function render(name) {
-  ({ inicio: renderInicio, notas: renderNotas, progresso: renderSoon, licoes: renderLicoes, musicas: renderSoon })[name](false, name);
+  ({ inicio: renderInicio, notas: renderNotas, progresso: renderProgresso, licoes: renderLicoes, musicas: renderSoon })[name](false, name);
 }
 
 function weekHtml() {
@@ -331,6 +331,46 @@ function pianoHtml() {
   whites.forEach((n) => { w += `<span class="w${held.has(n) ? ' on' : ''}" data-n="${n}">${n % 12 === 0 ? nm(n) + (Math.floor(n / 12) - 1) : ''}</span>`; });
   blacks.forEach((n) => { const idx = whites.indexOf(n - 1) + 1; b += `<span class="b${held.has(n) ? ' on' : ''}" data-n="${n}" style="left:calc(${idx * ww}% - 3.2%);width:6.4%"></span>`; });
   return `<div class="piano" id="piano">${w}${b}</div>`;
+}
+
+// ---------- progresso ----------
+// Horas da semana, quatro números e as fases do Tono já alcançadas. Anima toda vez que a tela abre.
+const fmtMin = (sec) => { const m = Math.round(sec / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'min' : ''}`; };
+function renderProgresso() {
+  const el = $('[data-screen="progresso"]');
+  const t = today(), dow = (parse(t).getDay() + 6) % 7, mon = addDays(t, -dow);
+  const nomes = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'], letras = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+  const secs = nomes.map((_, i) => { const x = db.days[addDays(mon, i)]; return x ? x.sec : 0; });
+  const total = secs.reduce((a, b) => a + b, 0), topo = Math.max(...secs, db.settings.goalMin * 60);
+  const feitas = AULAS.filter(isDone).length, tent = db.hits + db.misses;
+  const sei = 0; // a Estante ainda não existe: quando existir, conta as músicas da prateleira "Já sei tocar"
+  el.innerHTML = `
+    <h2>Progresso</h2>
+    <div class="card">
+      <div class="wk-head"><b style="font-size:16px">Esta semana</b><span class="wk-total">${fmtMin(total)}</span></div>
+      <div class="bars">${secs.map((v, i) => `<button class="${i === dow ? 'today' : ''}" data-act="bar" data-dia="${nomes[i]}" data-sec="${v}" style="--i:${i}" aria-label="${nomes[i]}: ${fmtMin(v)}"><i class="${v ? '' : 'zero'}" style="height:${v ? Math.max(6, (v / topo) * 100) : 5}%"></i></button>`).join('')}</div>
+      <div class="bars-lab">${letras.map((l, i) => `<span class="${i === dow ? 'today' : ''}">${l}</span>`).join('')}</div>
+    </div>
+    <div class="nums">
+      <div class="card"><b data-n="${db.notes}">0</b><span>notas tocadas</span></div>
+      <div class="card"><b data-n="${tent ? Math.round((db.hits / tent) * 100) : -1}" data-suf="%">0</b><span>de acerto</span></div>
+      <div class="card"><b data-n="${feitas}">0</b><span>${feitas === 1 ? 'lição feita' : 'lições feitas'}</span></div>
+      <div class="card"><b data-n="${sei}">0</b><span>músicas que já sei</span></div>
+    </div>
+    <div class="card">
+      <b style="font-size:16px">Fases do Tono</b>
+      <div class="fases">${PHASES.slice(0, db.lastPhase + 1).map((ph, i) => `<div class="fase" style="--i:${i}">${tono(i, 62)}<b>${ph.name}</b><span>dia ${ph.min || 1}</span></div>`).join('')}</div>
+    </div>`;
+  // os números sobem de zero até o valor
+  const t0 = performance.now() + 250;
+  const nums = [...el.querySelectorAll('[data-n]')];
+  nums.forEach((b) => { if (Number(b.dataset.n) < 0) b.textContent = '–'; });
+  const step = (now) => {
+    const p = Math.max(0, Math.min(1, (now - t0) / 700)), e = 1 - (1 - p) ** 3;
+    nums.forEach((b) => { const n = Number(b.dataset.n); if (n >= 0) b.textContent = Math.round(n * e).toLocaleString('pt-BR') + (b.dataset.suf || ''); });
+    if (p < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 function renderSoon(_, name) {
@@ -996,6 +1036,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'continuar') openAula(nextAula());
   else if (act === 'lclose') closeAula();
   else if (act === 'louvir') ouvir();
+  else if (act === 'bar') toast(`${a.dataset.dia[0].toUpperCase() + a.dataset.dia.slice(1)}: ${fmtMin(Number(a.dataset.sec))}`);
   else if (act === 'lmetro') { if (met) { metroStop(); if (L) L.metroOff = true; } else { if (L) L.metroOff = false; metroStart(); } }
   else if (act === 'lrestart' || act === 'lagain') { if (L) openAula(L.a, 'again'); }
   else if (act === 'lcont') { // segue a trilha: abre a próxima aula direto

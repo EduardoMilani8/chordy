@@ -29,9 +29,10 @@ Funciona no Chrome do Android como app instalável (PWA), lendo o teclado (Casio
 - Exercício de ouvido: o app toca a frase e tu repete sem ver a tecla.
 - Metrônomo na lição.
 - Mãozinha ao lado do card mostrando a mão e o dedo de cada nota.
-- Som de erro quando a nota está errada (dá pra desligar em Ajustes).
+- Som de erro quando a nota está errada, no teclado ou no celular (dá pra escolher ou desligar em Ajustes).
+- Tela de Progresso: horas da semana, notas tocadas, acerto, lições feitas e as fases do Tono.
 
-Estante de músicas, progresso e as unidades 9 a 14 chegam nas próximas versões (ver `docs/roadmap.md`).
+Próximos: Estante de músicas, a história do Tono com os personagens e as aulas com professores (ver `docs/roadmap.md`).
 
 ## Como as aulas ensinam
 
