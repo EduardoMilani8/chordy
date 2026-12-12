@@ -42,7 +42,8 @@ Atualizado em 12/12/2026. O que já está no app, o que falta e em que ordem. As
 - **Duas mãos:** cada nota pode ter a mão (esquerda/direita) e o dedo; o card mostra "esq. Dó (5) · dir. Mi (3)". O teclado mostra mais teclas quando as mãos tocam longe uma da outra.
 - **Cifra:** nas aulas de cifra, o acorde aparece como G, Em, D...
 - **Mãozinhas:** ao lado do card aparece a mão que toca (esquerda à esquerda, direita à direita), com o dedo pintado de azul. As aulas antigas ganharam os dedos que faltavam.
-- **Som de erro:** um "tuc" curto no celular quando a nota está errada. Dá pra desligar em Ajustes.
+- **Som de erro:** um "tuc" curto quando a nota está errada, no teclado (ou no celular, se o teclado não estiver ligado). Ajustes escolhe Teclado, Celular ou Desligado.
+- **Ícone** sem a faixa escura de baixo: na abertura do app, o Android mostrava um pedaço dela como uma barra preta solta.
 
 ## Onde estamos nas lições
 

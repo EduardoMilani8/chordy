@@ -105,6 +105,7 @@ function hook() {
 }
 function onMsg(m) {
   const [s, a, b] = m.data, hi = s & 0xf0;
+  if ((s & 0x0f) === 15) return; // canal 16 é o do som de erro que o app manda pro teclado: ignora se voltar
   if (hi === 0x90 && b > 0) noteOn(a, false);
   else if (hi === 0x80 || (hi === 0x90 && b === 0)) noteOff(a, false);
 }
@@ -772,9 +773,20 @@ function showResult(r) {
   requestAnimationFrame(step);
   fanfare();
 }
-// Som curto de erro no celular, quando a nota tocada não é a certa.
+// Som curto de erro quando a nota tocada não é a certa: no teclado (pelo cabo) ou no celular.
+// No teclado vai pelo canal 16 com o som "Square Lead" (General MIDI 81), as mesmas duas notas do celular.
 function errSound() {
-  if (db.settings.erro === false) return;
+  const modo = db.settings.erro; // false = desligado, 'celular', ou teclado (padrão; dados antigos têm true)
+  if (modo === false) return;
+  const out = modo !== 'celular' ? midiOut() : null;
+  if (out) {
+    try {
+      out.send([0xCF, 80]);
+      out.send([0x9F, 63, 90]); setTimeout(() => out.send([0x8F, 63, 0]), 100);
+      setTimeout(() => { out.send([0x9F, 58, 90]); setTimeout(() => out.send([0x8F, 58, 0]), 130); }, 90);
+      return;
+    } catch (e) {}
+  }
   const a = audio(); if (!a) return;
   const t = a.currentTime;
   [[311, 0], [233, 0.09]].forEach(([f, dt]) => {
@@ -871,6 +883,7 @@ function openAjustes() {
     </div>`, true);
   renderAjustes();
 }
+const erroModo = () => (db.settings.erro === false ? 'off' : db.settings.erro === 'celular' ? 'celular' : 'teclado');
 function renderAjustes() {
   const box = $('.ajustes'); if (!box) return;
   const g = db.settings.goalMin, p = ((g - 5) / 115) * 100;
@@ -887,7 +900,7 @@ function renderAjustes() {
       <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0 2px"><span style="font-weight:600">Nome das notas</span>
         <div class="seg"><button data-names="latin" class="${db.settings.names === 'latin' ? 'sel' : ''}">Dó Ré Mi</button><button data-names="en" class="${db.settings.names === 'en' ? 'sel' : ''}">C D E</button></div></div>
       <div style="display:flex;flex-direction:column;gap:8px;padding:12px 0 2px"><span style="font-weight:600">Som quando erro</span>
-        <div class="seg"><button data-erro="on" class="${db.settings.erro !== false ? 'sel' : ''}">Ligado</button><button data-erro="off" class="${db.settings.erro === false ? 'sel' : ''}">Desligado</button></div></div>
+        <div class="seg">${[['teclado', 'Teclado'], ['celular', 'Celular'], ['off', 'Desligado']].map(([v, t]) => `<button data-erro="${v}" class="${erroModo() === v ? 'sel' : ''}">${t}</button>`).join('')}</div></div>
     </div>
     <div class="card" style="padding-bottom:4px">
       <b style="font-size:16px">Meus dados</b>
@@ -961,7 +974,7 @@ document.addEventListener('click', (e) => {
     const nb = e.target.closest('[data-names]');
     if (nb) { db.settings.names = nb.dataset.names; save(true); renderAjustes(); render(current); }
     const eb = e.target.closest('[data-erro]');
-    if (eb) { db.settings.erro = eb.dataset.erro === 'on'; save(true); renderAjustes(); if (db.settings.erro) errSound(); }
+    if (eb) { const v = eb.dataset.erro; db.settings.erro = v === 'off' ? false : v; save(true); renderAjustes(); if (v !== 'off') errSound(); }
     return;
   }
   const act = a.dataset.act;

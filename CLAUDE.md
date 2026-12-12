@@ -33,7 +33,7 @@ Sem build e sem dependências: HTML, CSS e JavaScript puros, pra publicar direto
 | `sw.js` | Service worker: rede primeiro (sempre conferindo com o servidor, por causa do cache de 10 min do GitHub Pages), cache quando sem internet. Ao mudar arquivos, subir a versão em `CACHE` |
 | `manifest.webmanifest` | Nome, ícones, cores, modo standalone |
 | `tono/0.svg` a `tono/4.svg` | As 5 fases do Tono (gerados a partir do desenho aprovado; não editar à mão sem conferir o visual) |
-| `icons/` | Ícones do app (192, 512, maskable, apple-touch) |
+| `icons/` | Ícones do app (192, 512, maskable, apple-touch), gerados de `icon.svg` (só o tecladinho, sem a faixa de baixo). Ao trocar, mudar o nome (`-v3`, `-v4`...) pro celular baixar de novo |
 | `docs/design/` | Imagens das telas aprovadas: usar como referência ao construir as próximas |
 | `docs/historia.md` | Roteiro dos capítulos da história depois do dia 100 |
 | `docs/roadmap.md` | O que já foi feito, o que falta e em que ordem. Atualizar ao terminar cada parte |
@@ -45,7 +45,7 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
 ```json
 {
   "v": 1,
-  "settings": { "goalMin": 15, "names": "latin", "erro": true },
+  "settings": { "goalMin": 15, "names": "latin", "erro": "teclado" },
   "days": { "2026-12-11": { "sec": 540, "done": false, "frozen": false } },
   "freezes": 1,
   "earned": [7],
@@ -59,7 +59,7 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
 }
 ```
 
-- `settings.erro` liga o som de erro nas lições (sem o campo = ligado, como nos dados antigos).
+- `settings.erro`: onde toca o som de erro nas lições: `"teclado"` (padrão; sem o campo ou `true` dos dados antigos também), `"celular"` ou `false` (desligado).
 - `lessons` usa o `id` da aula (em `licoes.js`) como chave: nunca trocar o id de uma aula publicada. `hits`/`misses` somam as notas certas e erradas de todas as lições (pro acerto do Progresso).
 - Datas sempre no **horário local** (`keyOf(new Date())`), nunca `toISOString`.
 - Ao mudar o formato, manter compatibilidade com o que já está salvo (o Eduardo já usa o app). Backup em Ajustes exporta/importa esse JSON.
@@ -79,7 +79,7 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
   - O corpo é **sempre azul**. Vermelho só nos detalhes. Traço "misto": contorno firme, sombra lisa com risquinhos e um tremido leve.
   - Ao subir de fase abre um pop-up com animação, por cima de qualquer tela; ao fechar, o Tono novo fica no lugar. Textos do pop-up: título + só os dias ("7 dias"), sem o nome da fase.
   - Depois do dia 100: capítulos da história (ver `docs/historia.md`). Ainda não implementados.
-- **Lições:** trilha em ordem; cada aula abre quando a anterior é feita (dá pra repetir as feitas). Modo espera: a tecla certa acende e a música só anda com a nota certa; acorde pode vir junto ou nota por nota. Terminar a aula conta como feita, com o melhor acerto salvo. Aula `quiz` esconde a tecla até o primeiro erro. Aula `ouvido` toca cada frase sozinha e o aluno repete sem ver a tecla (aparece se errar). "Ouvir" toca no próprio teclado (MIDI out) quando ele está ligado, senão no som do celular. Metrônomo opcional na lição (liga sozinho nas aulas `metro`). Cada passo mostra a mão e o dedo (mãozinha ao lado do card). Nota errada faz um som curto de erro no celular (desligável em Ajustes).
+- **Lições:** trilha em ordem; cada aula abre quando a anterior é feita (dá pra repetir as feitas). Modo espera: a tecla certa acende e a música só anda com a nota certa; acorde pode vir junto ou nota por nota. Terminar a aula conta como feita, com o melhor acerto salvo. Aula `quiz` esconde a tecla até o primeiro erro. Aula `ouvido` toca cada frase sozinha e o aluno repete sem ver a tecla (aparece se errar). "Ouvir" toca no próprio teclado (MIDI out) quando ele está ligado, senão no som do celular. Metrônomo opcional na lição (liga sozinho nas aulas `metro`). Cada passo mostra a mão e o dedo (mãozinha ao lado do card). Nota errada faz um som curto de erro: no teclado (MIDI out, canal 16, som Square Lead) se ele estiver ligado, senão no celular; Ajustes escolhe Teclado, Celular ou Desligado. O app ignora o canal 16 na entrada, pra o eco do som de erro não contar como nota.
 - **Método das lições:** unidades 4 a 7 seguem a ordem do livro "Iniciação ao Teclado e Piano para Crianças" (Balzan e Pizzato, licença aberta): uma nota nova por vez, musiquinhas só com as notas conhecidas, ditado de ouvido, mão esquerda na posição de Fá, mãos alternando antes de juntas. A unidade 8 segue a ideia de tocar por cifra (acorde na direita, baixo dobrado na esquerda). As musiquinhas são nossas; não copiar exercícios dos livros.
 - **Tela acesa:** enquanto o teclado está ligado ou numa lição (Wake Lock), pra tela não apagar no meio da prática.
 - **Onde o Tono aparece:** card da streak (tela inicial), folha da streak, pop-up de evolução, Progresso (só as fases já alcançadas). **Não** aparece na lição tocando nem na tela de conectar o teclado. Não colocar ele em tudo.
