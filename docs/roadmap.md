@@ -78,6 +78,10 @@ Atualizado em 12/12/2026. O que já está no app, o que falta e em que ordem. As
 | [Skoove](https://www.pianodreamers.com/skoove-review/) | Cada conceito logo aplicado numa música; depois duas mãos e posições novas, intervalos, acordes e armaduras |
 | [Yousician](https://support.yousician.com/hc/en-us/articles/204697992-How-the-piano-syllabus-works) | Missões que misturam músicas e treinos curtos; partitura em três estilos, do mais fácil ao mais difícil |
 
+## Mais pra frente, depois das aulas
+
+- **Modo professor** (ideia do Eduardo, 12/12/2026): escolher um professor com personalidade, que reage ao que tu toca durante a lição e no fim. Um mais brabo, um mais leve, um mais de boa. Ele fala quando tu erra, quando acerta, quando emenda uma sequência sem erro, quando termina a aula. Começar com frases curtas prontas pra cada personalidade e cada situação; depois dá pra pensar em respostas geradas na hora. Manter a regra de pouco texto: uma frase por vez, sem atrapalhar a lição.
+
 ## Ideias do documento de funcionalidades, ainda sem desenho
 
 - Missões diárias e XP; missão do mês; conquistas; resumo da semana; calendário estilo GitHub.
