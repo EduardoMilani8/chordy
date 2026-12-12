@@ -58,6 +58,8 @@ Em 12/12/2026 as aulas vão só até a **unidade 8** (47 aulas). O Eduardo está
 
 Ordem combinada com o Eduardo em 12/12/2026: primeiro a Estante, depois a história, depois os professores. As lições novas entram quando ele terminar a unidade 8.
 
+**Conversar primeiro (antes de mexer no resto):** o Eduardo quer conversar sobre as **aulas de ouvido**, a começar pela "De ouvido: Dó, Si e Lá" (terceira aula da unidade 4, a primeira de ouvir e repetir). Perguntar o que achou e o que mudar antes de fazer as próximas. As outras aulas de ouvido: "De ouvido: até o Fá" (unidade 4), "De ouvido: as duas mãos" (unidade 5) e "De ouvido: posição de Sol" (unidade 7).
+
 0. **Ajuste na meta diária (antes da Estante)**, pedido do Eduardo em 12/12/2026. Hoje dá pra baixar a meta no meio do dia e fechar o dia na hora (ele tinha meta de 1 h, estava com 40 min, trocou a meta pra 40 min e o dia contou). Regra nova: **mudar a meta só vale a partir do dia seguinte**; o dia de hoje continua com a meta que tinha quando começou.
    - Como fazer: cada dia guarda a meta dele (`days[dia].goal`) na primeira vez que é usado; o dia fecha comparando com essa meta, não com a de Ajustes. Ao mudar a meta em Ajustes, o dia de hoje fica com a antiga.
    - Tirar a parte de Ajustes que fecha o dia na hora quando a meta nova é menor que o tempo já tocado.
