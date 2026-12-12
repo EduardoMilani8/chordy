@@ -67,7 +67,7 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
 ## Regras do produto (decididas com o Eduardo)
 
 - **Tempo tocado:** só conta com o teclado conectado (ou o teclado da tela). Começa na primeira nota e pausa depois de 60 s sem nenhuma nota.
-- **Meta diária:** de 5 min a 2 h, escolhida numa barrinha de arrastar em Ajustes (sem marcações embaixo). O dia só conta pra streak quando a meta é cumprida **inteira**.
+- **Meta diária:** de 5 min a 2 h, escolhida numa barrinha de arrastar em Ajustes (sem marcações embaixo). O dia só conta pra streak quando a meta é cumprida **inteira**. Mudar a meta só vale a partir do dia seguinte: o dia de hoje continua com a meta antiga (ainda não implementado, ver `docs/roadmap.md`).
 - **Streak:** dias seguidos com meta cumprida. Se quebra, volta a zero e o recorde fica salvo.
 - **Congelamento:** ganha 1 a cada 7 dias seguidos, guarda no máximo 2. Se faltar 1 ou 2 dias, ele é usado sozinho ao abrir o app. Também dá pra usar manualmente no card da streak.
 - **Tono (mascote):** uma nota musical que evolui com a streak:

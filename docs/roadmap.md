@@ -58,6 +58,11 @@ Em 12/12/2026 as aulas vão só até a **unidade 8** (47 aulas). O Eduardo está
 
 Ordem combinada com o Eduardo em 12/12/2026: primeiro a Estante, depois a história, depois os professores. As lições novas entram quando ele terminar a unidade 8.
 
+0. **Ajuste na meta diária (antes da Estante)**, pedido do Eduardo em 12/12/2026. Hoje dá pra baixar a meta no meio do dia e fechar o dia na hora (ele tinha meta de 1 h, estava com 40 min, trocou a meta pra 40 min e o dia contou). Regra nova: **mudar a meta só vale a partir do dia seguinte**; o dia de hoje continua com a meta que tinha quando começou.
+   - Como fazer: cada dia guarda a meta dele (`days[dia].goal`) na primeira vez que é usado; o dia fecha comparando com essa meta, não com a de Ajustes. Ao mudar a meta em Ajustes, o dia de hoje fica com a antiga.
+   - Tirar a parte de Ajustes que fecha o dia na hora quando a meta nova é menor que o tempo já tocado.
+   - Em Ajustes, avisar em poucas palavras que a meta nova vale a partir de amanhã.
+   - Manter compatível com os dados já salvos (dias antigos sem `goal` usam a meta de Ajustes).
 1. **Músicas (Estante)**, desenho em `docs/design/estante.png`.
    - Duas prateleiras: "Focando agora" e "Já sei tocar".
    - Capa do álbum: pegar pelo link do Spotify ou usar uma foto escolhida no celular.
