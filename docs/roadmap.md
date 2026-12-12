@@ -84,6 +84,9 @@ Ordem combinada com o Eduardo em 12/12/2026: primeiro a Estante, depois a histó
 5. **Lembrete:** notificação no horário escolhido ("Hora de tocar!") e aviso de streak em risco à noite, se a meta do dia não foi feita. O difícil: o app não tem servidor, e o Android só deixa notificar com o app fechado se alguém de fora mandar um "push". Ideia pra estudar: uma tarefa agendada no próprio GitHub (Actions) manda o push todo dia, e o service worker decide se mostra o aviso (precisa guardar se a meta do dia foi feita num lugar que ele consiga ler, como o IndexedDB).
 6. **Animações caprichadas** em todas as telas.
 7. **Missões diárias e XP:** no documento de funcionalidades estavam marcadas pra primeira versão, mas nunca foram desenhadas. Desenhar antes de fazer (onde aparecem, quais missões, o que o XP mede).
+8. **Aulas de timbres (bônus)**, ideia do Eduardo: quando terminar todas as lições, destravam aulas pra tocar com os outros sons (tones) do CTK-3500, cada aula pensada pra um timbre: guitarra, bateria (cada tecla é uma peça), órgão, sanfona, sintetizador "lead" (o som do piseiro, tipo Barões da Pisadinha), cordas.
+   - Pesquisar: a lista de tones e o mapa da bateria no manual do CTK-3500 (site da Casio), como se toca cada estilo no teclado (levada de bateria, solo de lead, acompanhamento de órgão), e como os apps ensinam isso.
+   - Ver se o app consegue trocar o tone do teclado sozinho pelo cabo (MIDI "program change"), pra aula já começar com o som certo; se não, a aula diz o número do tone pra escolher no teclado.
 
 ## De onde vêm as ideias
 
