@@ -28,7 +28,7 @@ Sem build e sem dependências: HTML, CSS e JavaScript puros, pra publicar direto
 | --- | --- |
 | `index.html` | Topo (logo + tecladinho de status), as 5 telas, barra de teclas e a camada de pop-ups |
 | `styles.css` | Todo o estilo, seguindo o guia visual. Inclui as animações (entrada das telas, Tono respirando, pop-up de evolução) |
-| `licoes.js` | A trilha: unidades e aulas (notas, dedos, acordes, durações). O formato dos passos está explicado no topo do arquivo |
+| `licoes.js` | A trilha: unidades e aulas (notas, mão e dedo, acordes, durações, frases de ouvido). O formato dos passos e as opções de cada aula estão explicados no topo do arquivo |
 | `app.js` | Tudo num IIFE: dados, datas, MIDI, som do teclado da tela, contagem de tempo, streak, telas, lições (modo espera), folhas, backup, gestos |
 | `sw.js` | Service worker: rede primeiro (sempre conferindo com o servidor, por causa do cache de 10 min do GitHub Pages), cache quando sem internet. Ao mudar arquivos, subir a versão em `CACHE` |
 | `manifest.webmanifest` | Nome, ícones, cores, modo standalone |
@@ -45,7 +45,7 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
 ```json
 {
   "v": 1,
-  "settings": { "goalMin": 15, "names": "latin" },
+  "settings": { "goalMin": 15, "names": "latin", "erro": true },
   "days": { "2026-12-11": { "sec": 540, "done": false, "frozen": false } },
   "freezes": 1,
   "earned": [7],
@@ -59,6 +59,7 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
 }
 ```
 
+- `settings.erro` liga o som de erro nas lições (sem o campo = ligado, como nos dados antigos).
 - `lessons` usa o `id` da aula (em `licoes.js`) como chave: nunca trocar o id de uma aula publicada. `hits`/`misses` somam as notas certas e erradas de todas as lições (pro acerto do Progresso).
 - Datas sempre no **horário local** (`keyOf(new Date())`), nunca `toISOString`.
 - Ao mudar o formato, manter compatibilidade com o que já está salvo (o Eduardo já usa o app). Backup em Ajustes exporta/importa esse JSON.
@@ -78,7 +79,8 @@ Pra testar no computador, no console do navegador: `chordy.simular(6)` cria 6 di
   - O corpo é **sempre azul**. Vermelho só nos detalhes. Traço "misto": contorno firme, sombra lisa com risquinhos e um tremido leve.
   - Ao subir de fase abre um pop-up com animação, por cima de qualquer tela; ao fechar, o Tono novo fica no lugar. Textos do pop-up: título + só os dias ("7 dias"), sem o nome da fase.
   - Depois do dia 100: capítulos da história (ver `docs/historia.md`). Ainda não implementados.
-- **Lições:** trilha em ordem; cada aula abre quando a anterior é feita (dá pra repetir as feitas). Modo espera: a tecla certa acende e a música só anda com a nota certa; acorde pode vir junto ou nota por nota. Terminar a aula conta como feita, com o melhor acerto salvo. Aula `quiz` esconde a tecla até o primeiro erro. "Ouvir" toca no próprio teclado (MIDI out) quando ele está ligado, senão no som do celular.
+- **Lições:** trilha em ordem; cada aula abre quando a anterior é feita (dá pra repetir as feitas). Modo espera: a tecla certa acende e a música só anda com a nota certa; acorde pode vir junto ou nota por nota. Terminar a aula conta como feita, com o melhor acerto salvo. Aula `quiz` esconde a tecla até o primeiro erro. Aula `ouvido` toca cada frase sozinha e o aluno repete sem ver a tecla (aparece se errar). "Ouvir" toca no próprio teclado (MIDI out) quando ele está ligado, senão no som do celular. Metrônomo opcional na lição (liga sozinho nas aulas `metro`). Cada passo mostra a mão e o dedo (mãozinha ao lado do card). Nota errada faz um som curto de erro no celular (desligável em Ajustes).
+- **Método das lições:** unidades 4 a 7 seguem a ordem do livro "Iniciação ao Teclado e Piano para Crianças" (Balzan e Pizzato, licença aberta): uma nota nova por vez, musiquinhas só com as notas conhecidas, ditado de ouvido, mão esquerda na posição de Fá, mãos alternando antes de juntas. A unidade 8 segue a ideia de tocar por cifra (acorde na direita, baixo dobrado na esquerda). As musiquinhas são nossas; não copiar exercícios dos livros.
 - **Tela acesa:** enquanto o teclado está ligado ou numa lição (Wake Lock), pra tela não apagar no meio da prática.
 - **Onde o Tono aparece:** card da streak (tela inicial), folha da streak, pop-up de evolução, Progresso (só as fases já alcançadas). **Não** aparece na lição tocando nem na tela de conectar o teclado. Não colocar ele em tudo.
 - **Textos:** pouco texto. Se dá pra entender sem a frase, a frase sai. O Eduardo pediu várias vezes pra tirar frases de apoio.
@@ -99,8 +101,9 @@ Feitas na versão 1: Início (streak com Tono, semana em bolinhas, barra da meta
 
 Feitas na versão 2:
 
-- **Lições** (`licoes.png`): unidades em lista; a aberta mostra as aulas (feita, selecionada com play, bloqueada) e o botão "Começar"; futuras cinzas com cadeado. Tocar de novo na aula selecionada também começa. Trilha: 1 Primeiros passos, 2 Mão direita, 3 Acordes, 4 Ritmo, 5 Leitura, 6 Mão esquerda, 7 Duas mãos, 8 Tons e sustenidos. Unidades 1 a 3 têm aulas (16 no total); 4 a 8 aparecem como "Chega na próxima versão".
+- **Lições** (`licoes.png`): unidades em lista; a aberta mostra as aulas (feita, selecionada com play, bloqueada) e o botão "Começar"; futuras cinzas com cadeado. Tocar de novo na aula selecionada também começa. Trilha: 1 Primeiros passos, 2 Mão direita, 3 Acordes, 4 Mão esquerda, 5 Uma mão de cada vez, 6 Duas mãos juntas, 7 Posição de Sol, 8 Tocar por cifra, 9 Ritmo no tempo, 10 Leitura, 11 Sustenidos e tons, 12 Escalas com as duas mãos, 13 Peças clássicas, 14 Cifra com ritmo. Unidades 1 a 8 têm aulas (47 no total); a 9 em diante aparece como "Chega na próxima versão".
 - **Lição tocando** (`licao-tocando.png`): tela cheia sem a barra de baixo; X + barra de progresso; dica curta que some na primeira nota; card com a próxima nota (ou acorde) e o dedo; fila de 5; certas/erros/tempo; Ouvir e Recomeçar; teclado que desliza sozinho pra região das próximas notas (tecla certa azul, a seguinte com faixa azul-clara embaixo, erro pisca vermelho) e, em cima dele, o mapa das 61 teclas em miniatura com um quadro no pedaço visível, pra saber qual oitava é. Dó central marcado com um pontinho vermelho nos dois e escrito "Dó central" no card. Botão voltar do Android fecha a lição.
+- **Na versão 3:** unidades 4 a 8 (31 aulas: Mão esquerda, Uma mão de cada vez, Duas mãos juntas, Posição de Sol, Tocar por cifra), exercício de ouvido, metrônomo, mãozinhas com o dedo, cifra (G, Em...), som de erro. O teclado da lição mostra mais teclas quando as duas mãos tocam longe. Unidades 9 a 14 aparecem com cadeado (plano em `docs/roadmap.md`).
 - **Fim da lição:** check azul com raios e notinhas caindo, "Lição feita!" (ou "Unidade completa!"), acerto/erros/tempo, "Novo recorde" quando melhora, Continuar (abre direto a próxima aula da trilha; o X volta pra lista) e Repetir. Sem o Tono.
 
 Desenhadas e ainda por fazer (imagens em `docs/design/`):
@@ -122,4 +125,4 @@ O app não traz melodias de músicas com direitos autorais. As lições usam exe
 
 ## Próximos passos
 
-Ver `docs/roadmap.md` (o que foi feito, o que falta e em que ordem). Resumo: lições das unidades 4 a 8, Estante de músicas, Progresso, animações, lembrete e capítulos da história.
+Ver `docs/roadmap.md` (o que foi feito, o que falta e em que ordem). Resumo: lições das unidades 9 a 14, ferramentas de prática (velocidade, repetir trecho, escolher a mão), Estante de músicas, Progresso, animações, lembrete e capítulos da história.

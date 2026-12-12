@@ -171,10 +171,18 @@ button.card { text-align: left; cursor: pointer; width: 100%; }
 .lhd .label, .llab { text-transform: uppercase; }
 .ltip { margin: 4px 0 0; font-size: 14px; color: var(--pencil); max-height: 80px; overflow: hidden; transition: opacity .4s, max-height .4s, margin .4s; }
 .ltip.gone { opacity: 0; max-height: 0; margin: 0; }
-.lcard { align-self: center; min-width: 200px; max-width: 100%; background: var(--white); border: 2px solid var(--ink); border-radius: var(--r); padding: 12px 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.lrow { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.lhand { flex: none; width: 52px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lhand.off { visibility: hidden; }
+.lhand small { font-size: 11px; font-weight: 700; color: var(--pencil); }
+.hand { width: 44px; height: 56px; overflow: visible; }
+.hand.esq { transform: scaleX(-1); }
+.hand .p, .hand .f { fill: var(--white); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.hand .f.on { fill: var(--blue); animation: fpop .3s cubic-bezier(.2,1.6,.4,1); transform-box: fill-box; transform-origin: 50% 100%; }
+.lcard { flex: 0 1 auto; min-width: 180px; max-width: calc(100% - 124px); background: var(--white); border: 2px solid var(--ink); border-radius: var(--r); padding: 12px 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
 .llab { font-size: 12px; }
 .lbig { font-size: 64px; font-weight: 800; color: var(--blue); line-height: 1; }
-.lbig.ch { font-size: 38px; line-height: 1.2; padding: 8px 0 6px; }
+.lbig.ch { font-size: 34px; line-height: 1.15; padding: 8px 0 6px; }
 .lsub { font-size: 13px; color: var(--pencil); min-height: 18px; }
 .lcard.hit { animation: hitp .3s cubic-bezier(.2,1.6,.4,1); }
 .lcard.miss { animation: nope .32s, missc .5s; }
@@ -194,6 +202,11 @@ button.card { text-align: left; cursor: pointer; width: 100%; }
 .lacts { display: flex; gap: 10px; }
 .lacts .btn { flex: 1; height: 46px; }
 .lacts .play { width: 15px; height: 15px; fill: currentColor; }
+.lacts .mbtn { flex: none; width: 52px; padding: 0; }
+.mi { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.mbtn.on { background: var(--blue); color: var(--white); }
+.mbtn.beat .mi { animation: beat .18s ease-out; }
+.lbig.listen { animation: listen 1s ease-in-out infinite; }
 
 /* Teclado grande da lição: as 61 teclas, desliza sozinho pra região das próximas notas */
 .lkb { flex: none; position: relative; height: clamp(150px, 30vh, 230px); padding-bottom: env(safe-area-inset-bottom); border-top: 4px solid var(--red); background: var(--ink); display: flex; flex-direction: column; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -213,6 +226,9 @@ button.card { text-align: left; cursor: pointer; width: 100%; }
 .ltrack .b { position: absolute; top: 0; height: 48%; z-index: 2; background: var(--ink); border-radius: 0 0 4px 4px; box-shadow: inset 0 -5px 0 #3A3E5C; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; transition: background .1s, box-shadow .1s; }
 .ltrack em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--muted); pointer-events: none; }
 .ltrack .b em { font-size: 10px; color: var(--white); }
+.lkb.dense .ltrack em { font-size: 10px; }
+.lkb.dense .ltrack .b em { font-size: 8px; }
+.lkb.dense .ltrack .w { padding-bottom: 12px; }
 .ltrack .w.nx { box-shadow: inset 0 -8px 0 #C9CEF5; }
 .ltrack .b.nx { box-shadow: inset 0 -5px 0 #8C96E8; }
 .ltrack .on.w { background: var(--lb); }
@@ -241,6 +257,7 @@ button.card { text-align: left; cursor: pointer; width: 100%; }
   .lcard { padding: 8px 16px; }
   .lbig { font-size: 48px; }
   .lbig.ch { font-size: 30px; padding: 4px 0 2px; }
+  .lhand { width: 44px; } .hand { width: 38px; height: 48px; }
   .chip { min-width: 42px; height: 42px; font-size: 15px; }
   .lq.shift { animation-name: shiftsm; }
   .lstats .card { padding: 6px; }
@@ -328,6 +345,9 @@ button.card { text-align: left; cursor: pointer; width: 100%; }
 @keyframes unlock { 40% { transform: scale(1.03); } }
 @keyframes slidedown { to { transform: translateY(100%); } }
 @keyframes dash { to { stroke-dashoffset: 0; } }
+@keyframes fpop { 0% { transform: scale(1, .6); } 100% { transform: none; } }
+@keyframes beat { 40% { transform: scale(1.25) rotate(-8deg); } }
+@keyframes listen { 50% { transform: scale(1.12); opacity: .55; } }
 @keyframes nextin { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {

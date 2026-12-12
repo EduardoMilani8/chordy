@@ -1,6 +1,6 @@
 # Chordy: roadmap
 
-Atualizado em 11/12/2026. O que já está no app, o que falta e em que ordem. As regras de produto e o guia visual ficam no `CLAUDE.md`.
+Atualizado em 12/12/2026. O que já está no app, o que falta e em que ordem. As regras de produto e o guia visual ficam no `CLAUDE.md`.
 
 ## Feito
 
@@ -15,7 +15,7 @@ Atualizado em 11/12/2026. O que já está no app, o que falta e em que ordem. As
 
 ### Versão 2 (11/12/2026)
 
-- **Lições:** trilha em 8 unidades. As unidades 1 a 3 têm 16 aulas: Primeiros passos (6), Mão direita (5) e Acordes (5). Cada aula abre quando a anterior é feita.
+- **Lições:** trilha em ordem, cada aula abre quando a anterior é feita. Unidades 1 a 3, com 16 aulas: Primeiros passos (6), Mão direita (5) e Acordes (5).
 - **Lição tocando:**
   - modo espera: a lição só anda com a nota ou o acorde certo;
   - dedo indicado no card;
@@ -29,36 +29,62 @@ Atualizado em 11/12/2026. O que já está no app, o que falta e em que ordem. As
 - **Voltar do Android** fecha a lição.
 - **Atualizações** chegam na hora: o service worker sempre confere com o servidor.
 
+### Versão 3 (12/12/2026)
+
+- **Unidades 4 a 8, com 31 aulas.** As unidades 4 a 7 seguem a ordem do livro "Iniciação ao Teclado e Piano para Crianças" (Renan Balzan e Michelle Pizzato, 2022, licença aberta, [infolivros.org](https://infolivros.org/livros-pdf-gratis/temas-varios/aprender-a-tocar-piano/)): uma nota nova por vez, cada uma com musiquinhas, ditado de ouvido e compassos de 2, 3 e 4 tempos. A unidade 8 segue a ideia de tocar por cifra da apostila "Aprenda sua 1ª Música no Teclado" (Ramon Tessmann): acorde na direita, baixo dobrado na esquerda.
+  - 4 Mão esquerda (8): posição de Fá; Dó-Si-Lá, depois Sol, depois Fá; Hot Cross Buns; valsinha; duas aulas de ouvido.
+  - 5 Uma mão de cada vez (7): polegares no Dó central; pergunta e resposta; valsa (3 tempos) e marcha (2 tempos) com metrônomo; ouvido; Parabéns a você; Ode à Alegria completa.
+  - 6 Duas mãos juntas (5): esquerda em Dó; espelho; Mary had a little lamb, Ode à Alegria e Jingle Bells com baixo.
+  - 7 Posição de Sol (5): posição nova; ouvido; Lightly Row (com e sem baixo); trocar do Dó pro Sol.
+  - 8 Tocar por cifra (6): G, D, C, Em, Am perto um do outro; baixo na esquerda; as progressões G-D-Em-C e G-Em-Am-D.
+- **Exercício de ouvido:** o app toca a frase sozinho, o card mostra "?", e a tecla aparece se tu errares.
+- **Metrônomo** na lição, com o "um" do compasso mais forte. Liga sozinho nas aulas de compasso.
+- **Duas mãos:** cada nota pode ter a mão (esquerda/direita) e o dedo; o card mostra "esq. Dó (5) · dir. Mi (3)". O teclado mostra mais teclas quando as mãos tocam longe uma da outra.
+- **Cifra:** nas aulas de cifra, o acorde aparece como G, Em, D...
+- **Mãozinhas:** ao lado do card aparece a mão que toca (esquerda à esquerda, direita à direita), com o dedo pintado de azul. As aulas antigas ganharam os dedos que faltavam.
+- **Som de erro:** um "tuc" curto no celular quando a nota está errada. Dá pra desligar em Ajustes.
+
 ## Falta, em ordem
 
-1. **Lições, unidades 4 a 8.**
-   - 4 Ritmo: precisa de um modo novo, "no tempo", com metrônomo, que avalie se a nota veio cedo, certa ou atrasada. Figuras: semínima, mínima e semibreve; contar 1-2-3-4.
-   - 5 Leitura: mostrar a nota na pauta (clave de sol) em vez do nome. Exercício "ler a nota e tocar".
-   - 6 Mão esquerda: clave de fá, baixo com a esquerda e acorde com a direita. O modo espera já serve: é só escrever as aulas em `licoes.js`.
-   - 7 Duas mãos: peças simples, com a nota da esquerda e a da direita no mesmo passo. O modo espera já serve.
-   - 8 Tons e sustenidos: Sol maior (Minueto em Sol), Ré maior, Mi maior. O modo espera já serve.
-   - Peças de domínio público ainda não usadas: Für Elise, Minueto em Sol, Greensleeves, Cânone, Prelúdio em Dó, Gymnopédie e Sonata ao Luar. Estão escritas no protótipo Piano com Claude (link no `CLAUDE.md`).
-2. **Músicas (Estante)**, desenho em `docs/design/estante.png`.
+1. **Lições, unidades 9 a 14.** Os nomes já aparecem na trilha, com cadeado. Ideias tiradas do livro, da apostila e de como os apps ensinam (ver "De onde vêm as ideias", abaixo).
+   - 9 **Ritmo no tempo:** modo novo em que a música anda sozinha e o app avalia se a nota veio cedo, certa ou atrasada (como Yousician e Simply Piano). Figuras: semínima, mínima, semibreve, colcheia, pausa. Exercício de batucar o ritmo numa tecla só. O metrônomo já existe.
+   - 10 **Leitura:** a nota aparece na pauta em vez do nome. Ir aos poucos, como os três estilos do Yousician: primeiro pauta com o nome, depois só a pauta. Clave de sol, depois clave de fá. Ler por intervalo, pela distância entre as notas (como o Skoove Beginner 3).
+   - 11 **Sustenidos e tons:** escala de Sol com Fá♯, Minueto em Sol, Ré maior, armadura de clave (o Skoove põe isso no intermediário).
+   - 12 **Escalas com as duas mãos:** escala de Dó com as duas mãos, passagem do polegar nas duas, aquecimentos curtos de Hanon (domínio público).
+   - 13 **Peças clássicas:** Für Elise (começo), Minueto em Sol completo, Prelúdio em Dó, Greensleeves, Cânone, Gymnopédie e Sonata ao Luar, em versões simples com as duas mãos. As melodias estão no protótipo Piano com Claude.
+   - 14 **Cifra com ritmo:** levadas de acompanhamento (baixo + acorde, arpejo, valsa, balada), como no curso intermediário do Flowkey e nas "batidas" da apostila do Tessmann. Mais acordes: F, Bm, sétimas.
+2. **Ferramentas de prática** (do Flowkey), que servem pras peças longas e pras músicas da Estante: velocidade do Ouvir (50, 75, 100%), repetir um trecho, escolher a mão (só a direita, só a esquerda, as duas).
+3. **Músicas (Estante)**, desenho em `docs/design/estante.png`.
    - Duas prateleiras: "Focando agora" e "Já sei tocar".
    - Capa do álbum: pegar pelo link do Spotify ou usar uma foto escolhida no celular.
    - "+ Música" importa MIDI. O parser está no protótipo. Escolher a faixa (só melodia, mão direita ou tudo) e o trecho.
-   - Praticar uma música na mesma tela da lição tocando.
+   - Praticar uma música na mesma tela da lição tocando, com as ferramentas de prática.
    - Exemplo do desenho: Walk of Life (Dire Straits).
-3. **Progresso**, desenho em `docs/design/progresso.png`.
+4. **Progresso**, desenho em `docs/design/progresso.png`.
    - Horas da semana em barras.
    - Notas tocadas, acerto (`hits`/`misses`, já salvos), lições feitas e músicas que já sei.
    - Fases do Tono já alcançadas.
-4. **Animações caprichadas** em todas as telas.
-5. **Lembrete:** notificação no horário escolhido e aviso de streak em risco. O difícil é notificar com o app fechado e sem servidor: ver o que o Chrome do Android permite.
-6. **Capítulos da história** depois do dia 100 (`docs/historia.md`).
+5. **Animações caprichadas** em todas as telas.
+6. **Lembrete:** notificação no horário escolhido e aviso de streak em risco. O difícil é notificar com o app fechado e sem servidor: ver o que o Chrome do Android permite.
+7. **Capítulos da história** depois do dia 100 (`docs/historia.md`).
+
+## De onde vêm as ideias
+
+| Fonte | O que usamos |
+| --- | --- |
+| Livro "Iniciação ao Teclado e Piano para Crianças" | Uma nota nova por vez, musiquinhas com só as notas conhecidas, ditado de ouvido, posição de Dó e de Fá, as duas mãos alternando antes de juntas |
+| Apostila "Aprenda sua 1ª Música no Teclado" | Tocar por cifra: acordes perto um do outro, baixo dobrado na esquerda |
+| [Flowkey](https://flowkey.com/) | Modo espera (já temos), câmera lenta, repetir trecho, escolher a mão, curso de acompanhamento |
+| [Skoove](https://www.pianodreamers.com/skoove-review/) | Cada conceito logo aplicado numa música; depois duas mãos e posições novas, intervalos, acordes e armaduras |
+| [Yousician](https://support.yousician.com/hc/en-us/articles/204697992-How-the-piano-syllabus-works) | Missões que misturam músicas e treinos curtos; partitura em três estilos, do mais fácil ao mais difícil |
 
 ## Ideias do documento de funcionalidades, ainda sem desenho
 
 - Missões diárias e XP; missão do mês; conquistas; resumo da semana; calendário estilo GitHub.
 - Modo férias (pausar a streak de propósito).
 - Teste de nível pra pular unidades; teste de leitura mensal com gráfico.
-- Prática de músicas: velocidade (50, 75, 100%), repetir trecho, mãos separadas, metrônomo, notas caindo ou partitura.
-- Exercícios "de ouvido" e teoria sem teclado.
+- Notas caindo ou partitura, à escolha.
+- Teoria sem teclado (perguntas rápidas pra fazer fora de casa).
 - Timbre sugerido por música (ex.: órgão no Walk of Life).
 
 ## Decisões pequenas pra rever se incomodar
@@ -66,6 +92,7 @@ Atualizado em 11/12/2026. O que já está no app, o que falta e em que ordem. As
 - Tocar na aula que já está selecionada começa ela direto.
 - A tela fica acesa sempre que o teclado está ligado, não só na lição.
 - A fila de notas mostra só o nome ("Dó Dó Dó"). Com o mapa já dá pra ver a oitava; se fizer falta, mostrar a oitava pequena embaixo.
+- Nas aulas de ouvido, um erro já mostra a tecla certa.
 
 ## Como publicar
 

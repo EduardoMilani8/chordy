@@ -23,7 +23,15 @@ Funciona no Chrome do Android como app instalável (PWA), lendo o teclado (Casio
 - Card "Continuar" no Início, direto pra próxima aula.
 - Tela fica acesa enquanto o teclado está ligado.
 
-Estante de músicas, progresso e as unidades 4 a 8 chegam nas próximas versões.
+## Versão 3
+
+- Mais 31 aulas, nas unidades 4 a 8: Mão esquerda, Uma mão de cada vez, Duas mãos juntas, Posição de Sol e Tocar por cifra. As unidades 4 a 7 seguem a ordem do livro "Iniciação ao Teclado e Piano para Crianças" (Balzan e Pizzato).
+- Exercício de ouvido: o app toca a frase e tu repete sem ver a tecla.
+- Metrônomo na lição.
+- Mãozinha ao lado do card mostrando a mão e o dedo de cada nota.
+- Som de erro quando a nota está errada (dá pra desligar em Ajustes).
+
+Estante de músicas, progresso e as unidades 9 a 14 chegam nas próximas versões (ver `docs/roadmap.md`).
 
 ## Instalar no celular
 
